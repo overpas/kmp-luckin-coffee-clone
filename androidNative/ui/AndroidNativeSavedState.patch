@@ -1,0 +1,15 @@
+--- a/compose/ui/ui/src/androidNativeMain/kotlin/androidx/compose/ui/window/AndroidNativeSavedState.kt
++++ b/compose/ui/ui/src/androidNativeMain/kotlin/androidx/compose/ui/window/AndroidNativeSavedState.kt
+@@ -366,7 +366,11 @@
+                 }
+                 Tag.List -> List(count()) { nested() }
+                 Tag.Set -> buildSet { repeat(this@Reader.count()) { add(nested()) } }
+-                Tag.Map -> buildMap { repeat(count(2)) { put(nested(), nested()) } }
++                // SaveableStateHolder removes entries as destinations are restored.
++                Tag.Map ->
++                    mutableMapOf<Any?, Any?>().apply {
++                        repeat(count(2)) { put(nested(), nested()) }
++                    }
+                 Tag.Pair -> Pair(nested(), nested())
+                 Tag.Triple -> Triple(nested(), nested(), nested())
+                 Tag.Bytes -> ByteArray(count()) { byte().toByte() }

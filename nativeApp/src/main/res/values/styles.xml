@@ -1,0 +1,10 @@
+<resources>
+    <style name="LuckinNativeBase" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+    <style name="LuckinNativeTheme" parent="LuckinNativeBase">
+        <!-- Navigation bar icons are always light on API 24–26. -->
+        <item name="android:navigationBarColor">@android:color/black</item>
+    </style>
+</resources>

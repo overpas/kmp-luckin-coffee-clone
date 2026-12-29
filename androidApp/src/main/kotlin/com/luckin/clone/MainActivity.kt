@@ -9,8 +9,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val benchmark = intent.getBooleanExtra("benchmark", false)
         setContent {
-            App()
+            App(benchmark, ::reportFullyDrawn)
         }
     }
 }

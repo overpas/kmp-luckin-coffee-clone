@@ -16,17 +16,19 @@ import com.luckin.clone.ui.screens.*
 import com.luckin.clone.ui.theme.LuckinTheme
 
 @Composable
-fun App() {
+fun App(benchmark: Boolean = false, onHomeFrame: (() -> Unit)? = null) {
     LuckinTheme(darkTheme = false) {
         val navController = rememberNavController()
         
-        LuckinApp(navController = navController)
+        LuckinApp(navController, benchmark, onHomeFrame)
     }
 }
 
 @Composable
 fun LuckinApp(
-    navController: NavHostController
+    navController: NavHostController,
+    benchmark: Boolean = false,
+    onHomeFrame: (() -> Unit)? = null
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: Screen.Home.route
@@ -59,6 +61,8 @@ fun LuckinApp(
         ) {
             composable(Screen.Home.route) {
                 HomeScreen(
+                    benchmark = benchmark,
+                    onHomeFrame = onHomeFrame,
                     onProductClick = { productId ->
                         // Navigate to product detail (future implementation)
                     }

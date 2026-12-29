@@ -1,0 +1,27 @@
+--- a/compose/ui/ui/src/androidNativeMain/kotlin/androidx/compose/ui/window/AndroidNativeInput.kt
++++ b/compose/ui/ui/src/androidNativeMain/kotlin/androidx/compose/ui/window/AndroidNativeInput.kt
+@@ -351,13 +351,20 @@
+                     pressure = AMotionEvent_getPressure(event, index),
+                     historical =
+                         List(history) { h ->
+-                            HistoricalChange(
+-                                AMotionEvent_getHistoricalEventTime(event, h.convert()) /
+-                                    1_000_000L,
++                            // The velocity tracker consumes originalEventPosition for batched moves.
++                            val position =
+                                 Offset(
+                                     AMotionEvent_getHistoricalX(event, index, h.convert()),
+                                     AMotionEvent_getHistoricalY(event, index, h.convert()),
+-                                ),
++                                )
++                            HistoricalChange(
++                                uptimeMillis =
++                                    AMotionEvent_getHistoricalEventTime(event, h.convert()) /
++                                        1_000_000L,
++                                position = position,
++                                scaleFactor = 1f,
++                                panOffset = Offset.Zero,
++                                originalEventPosition = position,
+                             )
+                         },
+                 )

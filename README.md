@@ -6,12 +6,34 @@
 
 **1 Codebase → 4 Platforms: Android • iOS • Web • Desktop**
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Compose](https://img.shields.io/badge/Compose_Multiplatform-1.7.1-4285F4?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/lp/compose-multiplatform/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Compose](https://img.shields.io/badge/Compose_Multiplatform-1.13.0-4285F4?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/lp/compose-multiplatform/)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](#-license)
 [![Platform](https://img.shields.io/badge/Platform-Android%20|%20iOS%20|%20Web%20|%20Desktop-blue)]()
 
 </div>
+
+---
+
+## Android Native experiment
+
+This branch runs [Phạm Thành Nhân’s Luckin Coffee UI](https://github.com/salem98/kmp-luckin-coffee-clone/tree/b42599fe6bafbee3323db12c3c3f45f457c213b6)
+on both Android hosts. The same shared Kotlin screens, navigation and mock catalog run in
+a regular Android activity on ART and in a Kotlin/Native shared library on `NativeActivity`.
+
+- [Build the two Android apps and inspect the two host fixes](androidNative/README.md)
+- [Reproduce the interaction tests and Perfetto comparison](benchmarks/README.md)
+- [Read the ARM64 Android 16 emulator results](benchmarks/results/arm64-api36/README.md)
+
+Quick start for an ARM64 Android device with the SDK, NDK and JDK installed
+
+```sh
+python3 scripts/prepare-android-native.py
+./gradlew --max-workers=3 -PandroidNative=arm64-v8a :androidApp:assembleRelease :nativeApp:assembleRelease
+```
+
+Both release APKs are locally debug-signed for testing. Ordinary Android, iOS, web and desktop
+builds work without the Native repository or the Gradle property.
 
 ---
 
@@ -40,11 +62,11 @@
 
 ```
 📦 Kotlin Multiplatform (KMP)
-├── 🎨 Compose Multiplatform 1.7.1
-├── 🧭 Voyager Navigation
+├── 🎨 Compose Multiplatform 1.13.0
+├── 🧭 Navigation Compose
 ├── 🎯 Material 3 Design
 ├── 📐 Window Insets (Safe Area)
-└── 🔤 Custom Typography (Poppins)
+└── 🔤 Typography (FontFamily.Default)
 ```
 
 ---
@@ -53,7 +75,8 @@
 
 | Màn hình | Mô tả |
 |----------|-------|
-| 🏠 **Home** | Hero banner, product grid, category sidebar |
+| 🏠 **Home** | Hero banner, danh sách sản phẩm cuộn ngang |
+| ☕ **Menu** | Danh mục, lưới sản phẩm và giỏ hàng |
 | 🛒 **Order** | Danh sách đơn hàng với animations |
 | 👤 **Account** | Thông tin tài khoản, settings |
 | 📦 **Product Detail** | Popup chi tiết sản phẩm |
@@ -63,21 +86,21 @@
 ## 🚀 Cài đặt & Chạy
 
 ### Yêu cầu
-- JDK 17+
-- Android Studio Hedgehog (2023.1.1) trở lên
-- Kotlin 2.1+
+- JDK 21
+- Android SDK 37.2
+- Kotlin 2.4.20
 
 ### Clone project
 
 ```bash
-git clone https://github.com/salem98/kmp-luckin-coffee-clone.git
+git clone -b android-native https://github.com/overpas/kmp-luckin-coffee-clone.git
 cd kmp-luckin-coffee-clone
 ```
 
 ### Chạy Android
 
 ```bash
-./gradlew :composeApp:installDebug
+./gradlew :androidApp:installDebug
 ```
 
 ### Chạy Desktop
@@ -97,22 +120,25 @@ cd kmp-luckin-coffee-clone
 ## 📂 Cấu trúc dự án
 
 ```
+androidApp/                # Android JVM
+androidNative/             # Kotlin/Native và hai bản vá Compose UI
+nativeApp/                 # Android NativeActivity APK
+benchmarks/                # Kiểm thử và đo hiệu năng
 composeApp/
-├── src/
-│   ├── commonMain/          # 🎯 Code dùng chung cho tất cả platforms
-│   │   └── kotlin/
-│   │       └── com/luckin/clone/
-│   │           ├── ui/
-│   │           │   ├── components/   # UI Components
-│   │           │   ├── screens/      # Các màn hình
-│   │           │   └── theme/        # Theme, Colors, Typography
-│   │           ├── data/             # Models, Mock data
-│   │           └── navigation/       # Navigation setup
-│   │
-│   ├── androidMain/         # 📱 Code riêng Android
-│   ├── iosMain/             # 🍎 Code riêng iOS
-│   ├── desktopMain/         # 🖥️ Code riêng Desktop
-│   └── wasmJsMain/          # 🌐 Code riêng Web
+└── src/
+    ├── commonMain/          # 🎯 Code dùng chung cho tất cả platforms
+    │   └── kotlin/
+    │       └── com/luckin/clone/
+    │           ├── ui/
+    │           │   ├── components/   # UI Components
+    │           │   ├── screens/      # Các màn hình
+    │           │   └── theme/        # Theme, Colors, Typography
+    │           ├── data/             # Models, Mock data
+    │           └── navigation/       # Navigation setup
+    │
+    ├── iosMain/             # 🍎 Code riêng iOS
+    ├── desktopMain/         # 🖥️ Code riêng Desktop
+    └── wasmJsMain/          # 🌐 Code riêng Web
 ```
 
 ---

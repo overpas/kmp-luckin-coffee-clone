@@ -7,6 +7,7 @@
         android:roundIcon="@drawable/ic_launcher"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <profileable android:shell="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

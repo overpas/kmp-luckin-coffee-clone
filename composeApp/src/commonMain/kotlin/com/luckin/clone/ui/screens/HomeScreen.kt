@@ -22,21 +22,24 @@ import com.luckin.clone.data.MockData
 import com.luckin.clone.data.model.Product
 import com.luckin.clone.ui.components.*
 import com.luckin.clone.ui.theme.*
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(
     onProductClick: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    benchmark: Boolean = false,
+    onHomeFrame: (() -> Unit)? = null
 ) {
     val scrollState = rememberScrollState()
-    var isLoading by remember { mutableStateOf(true) }
+    var isLoading by remember { mutableStateOf(!benchmark) }
     var showProductPopup by remember { mutableStateOf<Product?>(null) }
     var showToast by remember { mutableStateOf(false) }
     var toastMessage by remember { mutableStateOf("") }
     
-    // Simulate loading
-    LaunchedEffect(Unit) {
+    // Both launchers can skip the demo timers and start with identical, visible cards.
+    if (!benchmark) LaunchedEffect(Unit) {
         delay(600)
         isLoading = false
     }
@@ -49,6 +52,13 @@ fun HomeScreen(
         if (isLoading) {
             LoadingScreen()
         } else {
+            if (onHomeFrame != null) LaunchedEffect(Unit) {
+                withFrameNanos { }
+                onHomeFrame()
+            }
+            val bestSellers = if (benchmark) remember {
+                MockData.featuredProducts.shuffled(Random(42))
+            } else null
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -67,7 +77,7 @@ fun HomeScreen(
                     HeroBannerCarousel(
                         banners = MockData.banners,
                         onBannerClick = { },
-                        autoScrollInterval = 5000L
+                        autoScrollInterval = if (benchmark) Long.MAX_VALUE else 5000L
                     )
                 }
                 
@@ -83,8 +93,8 @@ fun HomeScreen(
                         modifier = Modifier.padding(top = 20.dp)
                     ) {
                         // Greeting section with entrance animation
-                        var greetingVisible by remember { mutableStateOf(false) }
-                        LaunchedEffect(Unit) {
+                        var greetingVisible by remember { mutableStateOf(benchmark) }
+                        if (!benchmark) LaunchedEffect(Unit) {
                             delay(100)
                             greetingVisible = true
                         }
@@ -150,8 +160,8 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.height(20.dp))
                         
                         // Quick action cards with staggered animation
-                        var actionsVisible by remember { mutableStateOf(false) }
-                        LaunchedEffect(Unit) {
+                        var actionsVisible by remember { mutableStateOf(benchmark) }
+                        if (!benchmark) LaunchedEffect(Unit) {
                             delay(250)
                             actionsVisible = true
                         }
@@ -196,7 +206,7 @@ fun HomeScreen(
                                 AnimatedProductCard(
                                     product = product,
                                     onClick = { showProductPopup = product },
-                                    animationDelay = index * 80
+                                    animationDelay = if (benchmark) null else index * 80
                                 )
                             }
                         }
@@ -214,11 +224,11 @@ fun HomeScreen(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            itemsIndexed(MockData.featuredProducts.shuffled()) { index, product ->
+                            itemsIndexed(bestSellers ?: MockData.featuredProducts.shuffled()) { index, product ->
                                 AnimatedProductCard(
                                     product = product,
                                     onClick = { showProductPopup = product },
-                                    animationDelay = index * 80 + 150
+                                    animationDelay = if (benchmark) null else index * 80 + 150
                                 )
                             }
                         }
@@ -240,7 +250,7 @@ fun HomeScreen(
                                 AnimatedProductCard(
                                     product = product,
                                     onClick = { showProductPopup = product },
-                                    animationDelay = index * 80 + 300
+                                    animationDelay = if (benchmark) null else index * 80 + 300
                                 )
                             }
                         }

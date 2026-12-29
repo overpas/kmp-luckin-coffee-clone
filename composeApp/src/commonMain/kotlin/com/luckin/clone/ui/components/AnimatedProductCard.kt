@@ -32,13 +32,13 @@ fun AnimatedProductCard(
     product: Product,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    animationDelay: Int = 0
+    animationDelay: Int? = 0
 ) {
     var isPressed by remember { mutableStateOf(false) }
-    var isVisible by remember { mutableStateOf(false) }
+    var isVisible by remember { mutableStateOf(animationDelay == null) }
     
     // Entry animation
-    LaunchedEffect(Unit) {
+    if (animationDelay != null) LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(animationDelay.toLong())
         isVisible = true
     }

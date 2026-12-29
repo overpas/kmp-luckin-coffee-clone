@@ -26,3 +26,6 @@ kotlin-js-store/
 # Generated files
 *.hprof
 captures/
+
+.kotlin/
+!gradle/wrapper/gradle-wrapper.jar
