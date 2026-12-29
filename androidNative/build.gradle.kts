@@ -10,6 +10,9 @@ plugins {
 
 val abi = providers.gradleProperty("androidNative").get()
 val sdk = providers.environmentVariable("ANDROID_HOME").orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
+val composeRepo = rootProject.file(
+    providers.gradleProperty("compose.repo").getOrElse(".gradle/android-native/0.1.0-alpha.1/maven")
+)
 val ndkVersion = libs.versions.android.ndk.get()
 val ndk = providers.environmentVariable("ANDROID_NDK_HOME").orElse(sdk.map { "$it/ndk/$ndkVersion" })
 val tools = file(ndk).resolve("toolchains/llvm/prebuilt").listFiles().orEmpty()
@@ -34,6 +37,10 @@ kotlin {
     val main = target.compilations.getByName("main").defaultSourceSet
     tasks.register<Sync>("stageComposeAssets") {
         from(main.resources)
+        from(composeRepo) {
+            include("LICENSE", "COMPOSE-LICENSE.txt", "NOTICE", "SKIA-LICENSE")
+            into("licenses/android-native")
+        }
         into(layout.buildDirectory.dir("native/assets"))
     }
 

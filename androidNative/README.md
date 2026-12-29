@@ -20,7 +20,7 @@ requires Android 7.0 (API 24) or newer.
 Run from the checkout root. The first step downloads the
 [Compose Android Native 0.1.0-alpha.1 Maven archive](https://github.com/overpas/compose-multiplatform-core/releases/tag/android-native-0.1.0-alpha.1)
 and verifies the SHA-256 in [the setup script](../scripts/prepare-android-native.py).
-For an existing download pass `--archive /path/to/compose-android-native-0.1.0-alpha.1.zip`.
+An interrupted download can resume by running the command again. For an existing download pass `--archive /path/to/compose-android-native-0.1.0-alpha.1.zip`.
 Gradle also needs access to its normal plugin and dependency repositories on first use.
 
 ```sh

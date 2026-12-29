@@ -6,7 +6,6 @@ import hashlib
 import shutil
 import subprocess
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,30 +29,35 @@ def verify(file):
 def prepare(archive):
     CACHE.mkdir(parents=True, exist_ok=True)
     repo = CACHE / TAG / "maven"
-    if archive is None:
+    if archive is None and not (CACHE / NAME).exists():
+        # Keep partial downloads for the next invocation, especially on slower connections.
         archive = CACHE / NAME
-        if not archive.exists():
-            with TemporaryDirectory(dir=CACHE) as temp:
-                part = Path(temp) / NAME
-                subprocess.run(
-                    [
-                        "curl",
-                        "-qfL",
-                        "--retry",
-                        "3",
-                        "--connect-timeout",
-                        "15",
-                        "--max-time",
-                        "900",
-                        "--output",
-                        str(part),
-                        URL,
-                    ],
-                    check=True,
-                )
-                verify(part)
-                part.replace(archive)
-    verify(archive)
+        part = archive.with_suffix(".zip.part")
+        subprocess.run(
+            [
+                "curl",
+                "-qfL",
+                "--retry",
+                "3",
+                "--connect-timeout",
+                "20",
+                "--speed-limit",
+                "1024",
+                "--speed-time",
+                "120",
+                "--continue-at",
+                "-",
+                "--output",
+                str(part),
+                URL,
+            ],
+            check=True,
+        )
+        verify(part)
+        part.replace(archive)
+    else:
+        archive = archive or CACHE / NAME
+        verify(archive)
     # Restore any missing/corrupt files. Leave identical KLIBs untouched for Gradle.
     with ZipFile(archive) as bundle:
         for entry in bundle.infolist():
@@ -84,6 +88,8 @@ def overlay(repo, compose, skiko, abi):
             artifact = f"{module}-androidnative{target.lower()}"
             path = Path("org/jetbrains") / group / artifact / "0.0.0-android-native"
             files = root / project / "build/repo" / path
+            if module == "ui" and not (files / f"{artifact}-0.0.0-android-native-sources.jar").is_file():
+                raise FileNotFoundError(f"Missing Android Native UI sources under {files}")
             for ext in ("klib", "module", "pom"):
                 if not (files / f"{artifact}-0.0.0-android-native.{ext}").is_file():
                     raise FileNotFoundError(f"Missing {ext} for {artifact} under {files}")
