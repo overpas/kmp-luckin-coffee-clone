@@ -1,0 +1,79 @@
+{
+  "ro.build.fingerprint": "google/sdk_gphone64_arm64/emu64a:16/BE4B.251210.005/14574095:user/release-keys",
+  "ro.build.version.sdk": "36",
+  "ro.product.model": "sdk_gphone64_arm64",
+  "ro.soc.model": "ranchu",
+  "ro.product.cpu.abi": "arm64-v8a",
+  "ro.hardware.egl": "emulation",
+  "debug.hwui.renderer": "skiagl",
+  "revision": "771a8cfe0a97c81801525d60ed12908ac81f3b85",
+  "perfetto": "0.60.0",
+  "display_px": [
+    1080,
+    2400
+  ],
+  "density": "Physical density: 420",
+  "page_size": 4096,
+  "cpus": 4,
+  "period_ns": 16666666,
+  "graphics": "GLES: Google (Apple), Android Emulator OpenGL ES Translator (Apple M5), OpenGL ES 3.0 (4.1 Metal - 90.5)",
+  "settings": {
+    "animator_duration_scale": "1",
+    "window_animation_scale": "0",
+    "transition_animation_scale": "0"
+  },
+  "art": "speed",
+  "apps": [
+    "legacy",
+    "jvm",
+    "native",
+    "local"
+  ],
+  "cases": [
+    "demo",
+    "cold",
+    "warm",
+    "home",
+    "menu",
+    "pager",
+    "tap"
+  ],
+  "rounds": 24,
+  "seed": 42,
+  "apks": {
+    "legacy": {
+      "package": "com.luckin.clone.legacy.benchmark",
+      "bytes": 1310574,
+      "sha256": "76caccb6bad9762ea4746d3b148949c54c37353dbe761e0b1f082bb4cc5b9d7b"
+    },
+    "jvm": {
+      "package": "com.luckin.clone.benchmark",
+      "bytes": 1415090,
+      "sha256": "1d10bb1987aaf0dc76ab5a5d61daa4b582fbcd071d771f0371d7ea6b67ca2010"
+    },
+    "native": {
+      "package": "com.luckin.clone.nativeapp.benchmark",
+      "bytes": 19482979,
+      "sha256": "a77af63c339923ed009172f773de32508fba4e0d0cb1954a8b97b19f8e8c0f9c"
+    },
+    "local": {
+      "package": "com.luckin.clone.nativeapp.local.benchmark",
+      "bytes": 19491551,
+      "sha256": "ce738d10aed477f64b4b55c384d627528bf3ca21f122586fd25df64d5b1dbf0c"
+    }
+  },
+  "probe": {
+    "package": "com.luckin.clone.probe",
+    "bytes": 944158,
+    "sha256": "7d454575f960f56d93b7900b7fa272683a67d78e03002eaac18bc04563b68824"
+  },
+  "swipes": {
+    "home": "input swipe 535 1680 535 650 850",
+    "menu": "input swipe 660 1610 660 930 850",
+    "pager": "input swipe 925 430 155 430 850"
+  },
+  "order_tap_px": [
+    640,
+    2280
+  ]
+}

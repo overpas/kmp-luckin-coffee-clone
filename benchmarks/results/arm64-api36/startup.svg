@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 544" width="1060" height="544" role="img" aria-labelledby="title desc">
+<title id="title">Cold and warm launch times on the Android 16 ARM64 emulator</title>
+<desc id="desc">Each circle represents one of 24 launches. Cold times overlap. Most warm JVM launches present a frame earlier than Native, with a smaller group near the Native times.</desc>
+<rect width="1060" height="544" rx="14" fill="#f6f8fc"/>
+<g font-family="system-ui, -apple-system, sans-serif" font-variant-numeric="tabular-nums">
+<text x="30" y="39" text-anchor="start" font-size="25" font-weight="700" fill="#18263d">Time to first presentation</text>
+<text x="1027" y="37" text-anchor="end" font-size="15" font-weight="550" fill="#415471">Android 16   /   ARM64 emulator</text>
+<text x="30" y="66" text-anchor="start" font-size="16" font-weight="450" fill="#465872">One dot per launch. The line below each row covers the middle 50% of times.</text>
+<line x1="29.00" y1="86" x2="1031.00" y2="86" stroke="#c7d1df" stroke-width="1" stroke-linecap="round"/>
+<text x="30" y="111" text-anchor="start" font-size="15" font-weight="600" fill="#465872">Build</text>
+<text x="1030" y="111" text-anchor="end" font-size="15" font-weight="600" fill="#465872">Median</text>
+<text x="145.0" y="111" text-anchor="middle" font-size="14" font-weight="550" fill="#465872">0 ms</text>
+<line x1="145.00" y1="155" x2="145.00" y2="309" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<line x1="145.00" y1="369" x2="145.00" y2="523" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<text x="269.0" y="111" text-anchor="middle" font-size="14" font-weight="550" fill="#465872">40 ms</text>
+<line x1="269.00" y1="155" x2="269.00" y2="309" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<line x1="269.00" y1="369" x2="269.00" y2="523" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<text x="393.0" y="111" text-anchor="middle" font-size="14" font-weight="550" fill="#465872">80 ms</text>
+<line x1="393.00" y1="155" x2="393.00" y2="309" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<line x1="393.00" y1="369" x2="393.00" y2="523" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<text x="517.0" y="111" text-anchor="middle" font-size="14" font-weight="550" fill="#465872">120 ms</text>
+<line x1="517.00" y1="155" x2="517.00" y2="309" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<line x1="517.00" y1="369" x2="517.00" y2="523" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<text x="641.0" y="111" text-anchor="middle" font-size="14" font-weight="550" fill="#465872">160 ms</text>
+<line x1="641.00" y1="155" x2="641.00" y2="309" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<line x1="641.00" y1="369" x2="641.00" y2="523" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<text x="765.0" y="111" text-anchor="middle" font-size="14" font-weight="550" fill="#465872">200 ms</text>
+<line x1="765.00" y1="155" x2="765.00" y2="309" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<line x1="765.00" y1="369" x2="765.00" y2="523" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<text x="889.0" y="111" text-anchor="middle" font-size="14" font-weight="550" fill="#465872">240 ms</text>
+<line x1="889.00" y1="155" x2="889.00" y2="309" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<line x1="889.00" y1="369" x2="889.00" y2="523" stroke="#d2dae6" stroke-width="1" stroke-linecap="round"/>
+<text x="30" y="144" text-anchor="start" font-size="17" font-weight="680" fill="#18263d">Cold process, populated Home</text>
+<text x="30" y="189" text-anchor="start" font-size="18" font-weight="660" fill="#006b5d">JVM</text>
+<text x="1030" y="189" text-anchor="end" font-size="18" font-weight="660" fill="#006b5d">188.18 ms</text>
+<line x1="707.33" y1="222" x2="743.71" y2="222" stroke="#006b5d" stroke-width="4" stroke-linecap="round"/>
+<line x1="728.36" y1="217" x2="728.36" y2="227" stroke="#006b5d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="667.821" cy="183" r="3.8" fill="#006b5d"><title>JVM, cold, round 4, 168.652 ms</title></circle>
+<circle cx="673.017" cy="176" r="3.8" fill="#006b5d"><title>JVM, cold, round 17, 170.328 ms</title></circle>
+<circle cx="676.427" cy="183" r="3.8" fill="#006b5d"><title>JVM, cold, round 13, 171.428 ms</title></circle>
+<circle cx="676.635" cy="169" r="3.8" fill="#006b5d"><title>JVM, cold, round 24, 171.495 ms</title></circle>
+<circle cx="684.068" cy="183" r="3.8" fill="#006b5d"><title>JVM, cold, round 16, 173.893 ms</title></circle>
+<circle cx="704.662" cy="183" r="3.8" fill="#006b5d"><title>JVM, cold, round 10, 180.536 ms</title></circle>
+<circle cx="708.220" cy="176" r="3.8" fill="#006b5d"><title>JVM, cold, round 22, 181.684 ms</title></circle>
+<circle cx="710.930" cy="190" r="3.8" fill="#006b5d"><title>JVM, cold, round 18, 182.558 ms</title></circle>
+<circle cx="712.598" cy="169" r="3.8" fill="#006b5d"><title>JVM, cold, round 9, 183.096 ms</title></circle>
+<circle cx="716.795" cy="183" r="3.8" fill="#006b5d"><title>JVM, cold, round 14, 184.450 ms</title></circle>
+<circle cx="722.648" cy="176" r="3.8" fill="#006b5d"><title>JVM, cold, round 5, 186.338 ms</title></circle>
+<circle cx="725.404" cy="190" r="3.8" fill="#006b5d"><title>JVM, cold, round 20, 187.227 ms</title></circle>
+<circle cx="731.312" cy="183" r="3.8" fill="#006b5d"><title>JVM, cold, round 11, 189.133 ms</title></circle>
+<circle cx="734.264" cy="169" r="3.8" fill="#006b5d"><title>JVM, cold, round 7, 190.085 ms</title></circle>
+<circle cx="737.534" cy="176" r="3.8" fill="#006b5d"><title>JVM, cold, round 2, 191.140 ms</title></circle>
+<circle cx="738.325" cy="190" r="3.8" fill="#006b5d"><title>JVM, cold, round 21, 191.395 ms</title></circle>
+<circle cx="742.255" cy="183" r="3.8" fill="#006b5d"><title>JVM, cold, round 1, 192.663 ms</title></circle>
+<circle cx="743.446" cy="169" r="3.8" fill="#006b5d"><title>JVM, cold, round 8, 193.047 ms</title></circle>
+<circle cx="744.518" cy="197" r="3.8" fill="#006b5d"><title>JVM, cold, round 19, 193.393 ms</title></circle>
+<circle cx="765.704" cy="183" r="3.8" fill="#006b5d"><title>JVM, cold, round 12, 200.227 ms</title></circle>
+<circle cx="767.694" cy="169" r="3.8" fill="#006b5d"><title>JVM, cold, round 15, 200.869 ms</title></circle>
+<circle cx="768.429" cy="197" r="3.8" fill="#006b5d"><title>JVM, cold, round 3, 201.106 ms</title></circle>
+<circle cx="776.857" cy="183" r="3.8" fill="#006b5d"><title>JVM, cold, round 23, 203.825 ms</title></circle>
+<circle cx="788.610" cy="183" r="3.8" fill="#006b5d"><title>JVM, cold, round 6, 207.616 ms</title></circle>
+<text x="30" y="274" text-anchor="start" font-size="18" font-weight="660" fill="#234eb6">Native</text>
+<text x="1030" y="274" text-anchor="end" font-size="18" font-weight="660" fill="#234eb6">182.15 ms</text>
+<line x1="679.96" y1="307" x2="729.32" y2="307" stroke="#234eb6" stroke-width="4" stroke-linecap="round"/>
+<line x1="709.66" y1="302" x2="709.66" y2="312" stroke="#234eb6" stroke-width="3" stroke-linecap="round"/>
+<circle cx="641.874" cy="268" r="3.8" fill="#234eb6"><title>Native, cold, round 7, 160.282 ms</title></circle>
+<circle cx="663.472" cy="268" r="3.8" fill="#234eb6"><title>Native, cold, round 21, 167.249 ms</title></circle>
+<circle cx="664.603" cy="254" r="3.8" fill="#234eb6"><title>Native, cold, round 13, 167.614 ms</title></circle>
+<circle cx="665.564" cy="282" r="3.8" fill="#234eb6"><title>Native, cold, round 14, 167.924 ms</title></circle>
+<circle cx="668.702" cy="261" r="3.8" fill="#234eb6"><title>Native, cold, round 16, 168.936 ms</title></circle>
+<circle cx="671.045" cy="275" r="3.8" fill="#234eb6"><title>Native, cold, round 9, 169.692 ms</title></circle>
+<circle cx="682.931" cy="268" r="3.8" fill="#234eb6"><title>Native, cold, round 24, 173.526 ms</title></circle>
+<circle cx="689.692" cy="261" r="3.8" fill="#234eb6"><title>Native, cold, round 23, 175.707 ms</title></circle>
+<circle cx="695.318" cy="268" r="3.8" fill="#234eb6"><title>Native, cold, round 11, 177.522 ms</title></circle>
+<circle cx="708.295" cy="268" r="3.8" fill="#234eb6"><title>Native, cold, round 18, 181.708 ms</title></circle>
+<circle cx="708.447" cy="254" r="3.8" fill="#234eb6"><title>Native, cold, round 22, 181.757 ms</title></circle>
+<circle cx="709.312" cy="282" r="3.8" fill="#234eb6"><title>Native, cold, round 20, 182.036 ms</title></circle>
+<circle cx="710.015" cy="240" r="3.8" fill="#234eb6"><title>Native, cold, round 8, 182.263 ms</title></circle>
+<circle cx="720.239" cy="268" r="3.8" fill="#234eb6"><title>Native, cold, round 3, 185.561 ms</title></circle>
+<circle cx="723.565" cy="261" r="3.8" fill="#234eb6"><title>Native, cold, round 1, 186.634 ms</title></circle>
+<circle cx="727.354" cy="275" r="3.8" fill="#234eb6"><title>Native, cold, round 12, 187.856 ms</title></circle>
+<circle cx="727.750" cy="254" r="3.8" fill="#234eb6"><title>Native, cold, round 15, 187.984 ms</title></circle>
+<circle cx="728.997" cy="289" r="3.8" fill="#234eb6"><title>Native, cold, round 5, 188.386 ms</title></circle>
+<circle cx="730.308" cy="240" r="3.8" fill="#234eb6"><title>Native, cold, round 6, 188.809 ms</title></circle>
+<circle cx="732.202" cy="268" r="3.8" fill="#234eb6"><title>Native, cold, round 10, 189.420 ms</title></circle>
+<circle cx="735.770" cy="261" r="3.8" fill="#234eb6"><title>Native, cold, round 19, 190.571 ms</title></circle>
+<circle cx="757.752" cy="268" r="3.8" fill="#234eb6"><title>Native, cold, round 17, 197.662 ms</title></circle>
+<circle cx="762.796" cy="261" r="3.8" fill="#234eb6"><title>Native, cold, round 4, 199.289 ms</title></circle>
+<circle cx="797.423" cy="268" r="3.8" fill="#234eb6"><title>Native, cold, round 2, 210.459 ms</title></circle>
+<text x="30" y="358" text-anchor="start" font-size="17" font-weight="680" fill="#18263d">Warm process, activity recreated</text>
+<text x="30" y="403" text-anchor="start" font-size="18" font-weight="660" fill="#006b5d">JVM</text>
+<text x="1030" y="403" text-anchor="end" font-size="18" font-weight="660" fill="#006b5d">82.94 ms</text>
+<line x1="355.73" y1="436" x2="542.57" y2="436" stroke="#006b5d" stroke-width="4" stroke-linecap="round"/>
+<line x1="402.11" y1="431" x2="402.11" y2="441" stroke="#006b5d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="321.105" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 21, 56.808 ms</title></circle>
+<circle cx="331.539" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 5, 60.174 ms</title></circle>
+<circle cx="337.966" cy="390" r="3.8" fill="#006b5d"><title>JVM, warm, round 6, 62.247 ms</title></circle>
+<circle cx="338.105" cy="404" r="3.8" fill="#006b5d"><title>JVM, warm, round 10, 62.292 ms</title></circle>
+<circle cx="345.635" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 2, 64.721 ms</title></circle>
+<circle cx="351.987" cy="390" r="3.8" fill="#006b5d"><title>JVM, warm, round 9, 66.770 ms</title></circle>
+<circle cx="356.978" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 4, 68.380 ms</title></circle>
+<circle cx="357.759" cy="383" r="3.8" fill="#006b5d"><title>JVM, warm, round 11, 68.632 ms</title></circle>
+<circle cx="372.199" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 8, 73.290 ms</title></circle>
+<circle cx="374.307" cy="383" r="3.8" fill="#006b5d"><title>JVM, warm, round 12, 73.970 ms</title></circle>
+<circle cx="382.506" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 13, 76.615 ms</title></circle>
+<circle cx="401.137" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 20, 82.625 ms</title></circle>
+<circle cx="403.084" cy="383" r="3.8" fill="#006b5d"><title>JVM, warm, round 1, 83.253 ms</title></circle>
+<circle cx="403.466" cy="411" r="3.8" fill="#006b5d"><title>JVM, warm, round 7, 83.376 ms</title></circle>
+<circle cx="405.747" cy="369" r="3.8" fill="#006b5d"><title>JVM, warm, round 22, 84.112 ms</title></circle>
+<circle cx="406.228" cy="390" r="3.8" fill="#006b5d"><title>JVM, warm, round 14, 84.267 ms</title></circle>
+<circle cx="436.276" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 15, 93.960 ms</title></circle>
+<circle cx="541.242" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 16, 127.820 ms</title></circle>
+<circle cx="546.543" cy="390" r="3.8" fill="#006b5d"><title>JVM, warm, round 23, 129.530 ms</title></circle>
+<circle cx="550.650" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 24, 130.855 ms</title></circle>
+<circle cx="550.805" cy="383" r="3.8" fill="#006b5d"><title>JVM, warm, round 3, 130.905 ms</title></circle>
+<circle cx="550.939" cy="411" r="3.8" fill="#006b5d"><title>JVM, warm, round 19, 130.948 ms</title></circle>
+<circle cx="599.863" cy="397" r="3.8" fill="#006b5d"><title>JVM, warm, round 17, 146.730 ms</title></circle>
+<circle cx="603.605" cy="390" r="3.8" fill="#006b5d"><title>JVM, warm, round 18, 147.937 ms</title></circle>
+<text x="30" y="488" text-anchor="start" font-size="18" font-weight="660" fill="#234eb6">Native</text>
+<text x="1030" y="488" text-anchor="end" font-size="18" font-weight="660" fill="#234eb6">139.44 ms</text>
+<line x1="571.63" y1="521" x2="597.78" y2="521" stroke="#234eb6" stroke-width="4" stroke-linecap="round"/>
+<line x1="577.27" y1="516" x2="577.27" y2="526" stroke="#234eb6" stroke-width="3" stroke-linecap="round"/>
+<circle cx="515.118" cy="482" r="3.8" fill="#234eb6"><title>Native, warm, round 23, 119.393 ms</title></circle>
+<circle cx="549.947" cy="482" r="3.8" fill="#234eb6"><title>Native, warm, round 18, 130.628 ms</title></circle>
+<circle cx="552.979" cy="475" r="3.8" fill="#234eb6"><title>Native, warm, round 11, 131.606 ms</title></circle>
+<circle cx="564.687" cy="482" r="3.8" fill="#234eb6"><title>Native, warm, round 9, 135.383 ms</title></circle>
+<circle cx="569.948" cy="475" r="3.8" fill="#234eb6"><title>Native, warm, round 13, 137.080 ms</title></circle>
+<circle cx="571.176" cy="489" r="3.8" fill="#234eb6"><title>Native, warm, round 21, 137.476 ms</title></circle>
+<circle cx="571.786" cy="461" r="3.8" fill="#234eb6"><title>Native, warm, round 20, 137.673 ms</title></circle>
+<circle cx="574.232" cy="482" r="3.8" fill="#234eb6"><title>Native, warm, round 16, 138.462 ms</title></circle>
+<circle cx="574.350" cy="496" r="3.8" fill="#234eb6"><title>Native, warm, round 15, 138.500 ms</title></circle>
+<circle cx="574.731" cy="510" r="3.8" fill="#234eb6"><title>Native, warm, round 1, 138.623 ms</title></circle>
+<circle cx="576.105" cy="468" r="3.8" fill="#234eb6"><title>Native, warm, round 19, 139.066 ms</title></circle>
+<circle cx="576.452" cy="454" r="3.8" fill="#234eb6"><title>Native, warm, round 3, 139.178 ms</title></circle>
+<circle cx="578.086" cy="503" r="3.8" fill="#234eb6"><title>Native, warm, round 5, 139.705 ms</title></circle>
+<circle cx="579.453" cy="475" r="3.8" fill="#234eb6"><title>Native, warm, round 14, 140.146 ms</title></circle>
+<circle cx="579.976" cy="489" r="3.8" fill="#234eb6"><title>Native, warm, round 7, 140.315 ms</title></circle>
+<circle cx="582.354" cy="461" r="3.8" fill="#234eb6"><title>Native, warm, round 4, 141.082 ms</title></circle>
+<circle cx="582.996" cy="482" r="3.8" fill="#234eb6"><title>Native, warm, round 10, 141.289 ms</title></circle>
+<circle cx="597.715" cy="482" r="3.8" fill="#234eb6"><title>Native, warm, round 24, 146.037 ms</title></circle>
+<circle cx="597.981" cy="468" r="3.8" fill="#234eb6"><title>Native, warm, round 12, 146.123 ms</title></circle>
+<circle cx="603.372" cy="475" r="3.8" fill="#234eb6"><title>Native, warm, round 17, 147.862 ms</title></circle>
+<circle cx="618.004" cy="482" r="3.8" fill="#234eb6"><title>Native, warm, round 6, 152.582 ms</title></circle>
+<circle cx="625.001" cy="475" r="3.8" fill="#234eb6"><title>Native, warm, round 22, 154.839 ms</title></circle>
+<circle cx="625.512" cy="489" r="3.8" fill="#234eb6"><title>Native, warm, round 8, 155.004 ms</title></circle>
+<circle cx="807.709" cy="482" r="3.8" fill="#234eb6"><title>Native, warm, round 2, 213.777 ms</title></circle>
+<line x1="30.00" y1="325" x2="1030.00" y2="325" stroke="#c7d1df" stroke-width="1" stroke-linecap="round"/>
+</g>
+</svg>

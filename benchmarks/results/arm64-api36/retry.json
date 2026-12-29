@@ -1,0 +1,8 @@
+{
+  "trial": "123-cold-legacy",
+  "checker_output": "Expected fixed refresh period 16666666, got 16666665.0..16666666.0",
+  "rejected_trace_sha256": "a15c297ae71a36551437aaafa8b922ba0f12ce4334d8882d04f5d4f5bb22b9fd",
+  "accepted_trace_sha256": "3cfb11ac90d40bbc062ebc69e2a96561bfe3b0e780ea921483f880ce1fe8c87f",
+  "tolerance_ns": 1000,
+  "correction": "02848941b89124264bffe0b21164b6a9e45b8cd4"
+}

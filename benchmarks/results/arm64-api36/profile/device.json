@@ -1,0 +1,56 @@
+{
+  "ro.build.fingerprint": "google/sdk_gphone64_arm64/emu64a:16/BE4B.251210.005/14574095:user/release-keys",
+  "ro.build.version.sdk": "36",
+  "ro.product.model": "sdk_gphone64_arm64",
+  "ro.soc.model": "ranchu",
+  "ro.product.cpu.abi": "arm64-v8a",
+  "ro.hardware.egl": "emulation",
+  "debug.hwui.renderer": "skiagl",
+  "trace_app": true,
+  "revision": "87f596b6c7cf281ece3595da9e27f19e66ec98b8",
+  "perfetto": "0.60.0",
+  "display_px": [
+    1080,
+    2400
+  ],
+  "density": "Physical density: 420",
+  "page_size": 4096,
+  "cpus": 4,
+  "period_ns": 16666666,
+  "graphics": "GLES: Google (Apple), Android Emulator OpenGL ES Translator (Apple M5), OpenGL ES 3.0 (4.1 Metal - 90.5)",
+  "settings": {
+    "animator_duration_scale": "1",
+    "window_animation_scale": "0",
+    "transition_animation_scale": "0"
+  },
+  "art": "speed",
+  "apps": [
+    "native",
+    "local"
+  ],
+  "cases": [
+    "cold",
+    "warm"
+  ],
+  "rounds": 12,
+  "seed": 42,
+  "apks": {
+    "native": {
+      "package": "com.luckin.clone.nativeapp.benchmark",
+      "bytes": 19482979,
+      "sha256": "a77af63c339923ed009172f773de32508fba4e0d0cb1954a8b97b19f8e8c0f9c"
+    },
+    "local": {
+      "package": "com.luckin.clone.nativeapp.local.benchmark",
+      "bytes": 19491551,
+      "sha256": "ce738d10aed477f64b4b55c384d627528bf3ca21f122586fd25df64d5b1dbf0c"
+    }
+  },
+  "probe": {
+    "package": "com.luckin.clone.probe",
+    "bytes": 944158,
+    "sha256": "7d454575f960f56d93b7900b7fa272683a67d78e03002eaac18bc04563b68824"
+  },
+  "swipes": {},
+  "order_tap_px": null
+}

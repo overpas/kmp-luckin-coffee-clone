@@ -1,0 +1,52 @@
+{
+  "release": {
+    "tag": "android-native-0.1.0-alpha.1",
+    "archive_sha256": "a75339742ea8eb6e012de8082159a1df11001fd5d4b68bba2bdac317fad16c24"
+  },
+  "local_overlay": {
+    "compose": "5ef5b6c01de72dc9214fe46ffcac5d35cf85c2f4",
+    "skiko": "9408b01b83990344d16cfecef4fac3a946a88690"
+  },
+  "scope": "The patched ui KLIB is compiled from the corresponding source JAR. The three other KLIBs are consumed as published.",
+  "ui_sources_sha256": {
+    "native": "1816696c9e070ab3fe4a6d5440c47f5e676c263d15a60a50156e2643e423c35d",
+    "local": "9e0881222899cc8842a9de1403e0e64c5ffeea81fac3558568f2a83dd2cdcde2"
+  },
+  "patch_sha256": {
+    "AndroidNativeInput.patch": "d3af10b82deebb6e289ad6af922a942645eda0e18d4a30abd026528a4877346a",
+    "AndroidNativeSavedState.patch": "5e9bd44e4554822bb08fcf589709c68b8edff936e2600a9d733da9926b0c3966"
+  },
+  "klib_sha256": {
+    "skiko-platform-androidnativearm64-0.0.0-android-native.klib": {
+      "native": "4d901defc7f537225b7a8a54cb971f07c59e04bc4e028fc3e22d29bf026dab52",
+      "local": "7d56570c050c8278c0b25dad989aa724e0483ff9a4c4b33a1cca99e9bac6e9f0"
+    },
+    "ui-androidnativearm64-0.0.0-android-native.klib": {
+      "native": "7ac98e5efed2f609240763f2331225fcec5f88f5dbffc9239ae62e6705f7577a",
+      "local": "6a3f45c3c99541ff03e1c2aa0adc12563949c62292b8ccdc429c0e371e96bb65"
+    },
+    "ui-text-androidnativearm64-0.0.0-android-native.klib": {
+      "native": "32e3939c478e89c60348bb6d06e3eede04fbb0eeba8a08744c87a6aff1a1466f",
+      "local": "247bad21bcadd0e06c32ce229b6336484abc8d2a8c6f9ddd27f489fe7df81a08"
+    },
+    "ui-util-androidnativearm64-0.0.0-android-native.klib": {
+      "native": "2dc938e74ea8e9994e3ef8af6428941995b8fa9e10d0bdd655364e16b92abeac",
+      "local": "c5fb1093c25b70325112084025f714aec74d103c22203e0a17cce7ae7cacfd84"
+    }
+  },
+  "compiler_and_sdk": {
+    "agp": "9.5.3",
+    "android-compileSdk": "37.2",
+    "android-minSdk": "24",
+    "android-targetSdk": "36",
+    "android-ndk": "29.0.14206865",
+    "androidx-activityCompose": "1.13.0",
+    "compose-multiplatform": "1.13.0",
+    "material3": "1.13.0",
+    "compose-androidNative": "0.0.0-android-native",
+    "kotlin": "2.4.20",
+    "kotlinx-coroutines": "1.11.0",
+    "navigation": "2.10.0"
+  },
+  "unmodified_ui_apk_sha256": "51a667918e423827f786b23e547890d7e8b9f6c4297b15175c6d36dca9fa6d6a"
+}

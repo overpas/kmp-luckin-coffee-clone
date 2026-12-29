@@ -1,0 +1,135 @@
+{
+  "jvm": {
+    "package": "com.luckin.clone",
+    "activity": "com.luckin.clone.MainActivity",
+    "bytes": 1464639,
+    "sha256": "d58ebed4d7012fff64e147afd7460fc9065c43966a16176463574e14eb23fbb8",
+    "fonts": {
+      "poppins_bold.ttf": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+      "poppins_medium.ttf": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+      "poppins_regular.ttf": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+      "poppins_semibold.ttf": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+    },
+    "dex_bytes": 1888564,
+    "dex_in_zip": 966753,
+    "libs": {
+      "lib/arm64-v8a/libandroidx.graphics.path.so": 9952,
+      "lib/armeabi-v7a/libandroidx.graphics.path.so": 7224,
+      "lib/x86/libandroidx.graphics.path.so": 8312,
+      "lib/x86_64/libandroidx.graphics.path.so": 10104
+    },
+    "libs_in_zip": 35592
+  },
+  "arm64-v8a": {
+    "package": "com.luckin.clone.nativeapp",
+    "activity": "android.app.NativeActivity",
+    "bytes": 19482971,
+    "sha256": "29fa30218f6977aa2d5042f73ab1b614bcc42d6f080c16cb8b50b0fd4fc4920c",
+    "fonts": {
+      "poppins_bold.ttf": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+      "poppins_medium.ttf": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+      "poppins_regular.ttf": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+      "poppins_semibold.ttf": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+    },
+    "dex_bytes": 19248,
+    "dex_in_zip": 8857,
+    "libs": {
+      "lib/arm64-v8a/libluckin.so": 19149928
+    },
+    "libs_in_zip": 19149928,
+    "load_alignments": [
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate"
+    ],
+    "text_bytes": 11872628,
+    "text_sha256": "c40a4e39c11544c0231c56b4e32a742085e4086e9d0d2378de87a8875c9ba818"
+  },
+  "armeabi-v7a": {
+    "package": "com.luckin.clone.nativeapp",
+    "activity": "android.app.NativeActivity",
+    "bytes": 17180185,
+    "sha256": "8b1d5e2fd811840f90e0813d203d2b0dfbcbd09ed7ad9ec832fe6f455652d4e8",
+    "fonts": {
+      "poppins_bold.ttf": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+      "poppins_medium.ttf": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+      "poppins_regular.ttf": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+      "poppins_semibold.ttf": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+    },
+    "dex_bytes": 19248,
+    "dex_in_zip": 8857,
+    "libs": {
+      "lib/armeabi-v7a/libluckin.so": 16847140
+    },
+    "libs_in_zip": 16847140,
+    "load_alignments": [
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate"
+    ],
+    "text_bytes": 12167364,
+    "text_sha256": "15858b9e965d120135fb04a6858106ce2edf1d3c68fdb7dafb6375eb2d170f69"
+  },
+  "x86_64": {
+    "package": "com.luckin.clone.nativeapp",
+    "activity": "android.app.NativeActivity",
+    "bytes": 21426496,
+    "sha256": "132f5e2e1c1a6825193f9347d657045898422bfd1a8240b570e007a56b4cb1e6",
+    "fonts": {
+      "poppins_bold.ttf": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+      "poppins_medium.ttf": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+      "poppins_regular.ttf": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+      "poppins_semibold.ttf": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+    },
+    "dex_bytes": 19248,
+    "dex_in_zip": 8857,
+    "libs": {
+      "lib/x86_64/libluckin.so": 21093456
+    },
+    "libs_in_zip": 21093456,
+    "load_alignments": [
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate"
+    ],
+    "text_bytes": 13453330,
+    "text_sha256": "add6615ef2b1beb7fe0c209ea8cdcb62460f04bce9b54a45287a826234a519e0"
+  },
+  "x86": {
+    "package": "com.luckin.clone.nativeapp",
+    "activity": "android.app.NativeActivity",
+    "bytes": 20986521,
+    "sha256": "78bc20df1e54526c4db5867784e0707cfd6dcd0792eafaa0e37d3637c197dad0",
+    "fonts": {
+      "poppins_bold.ttf": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+      "poppins_medium.ttf": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+      "poppins_regular.ttf": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+      "poppins_semibold.ttf": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+    },
+    "dex_bytes": 19248,
+    "dex_in_zip": 8857,
+    "libs": {
+      "lib/x86/libluckin.so": 20653484
+    },
+    "libs_in_zip": 20653484,
+    "load_alignments": [
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate"
+    ],
+    "text_bytes": 13274911,
+    "text_sha256": "d4265de7cdf2d446abb2497aae3f0c88cdaef0e61f2c7f27d48310b30189251d"
+  }
+}

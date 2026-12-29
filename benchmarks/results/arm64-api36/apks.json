@@ -1,0 +1,108 @@
+{
+  "legacy": {
+    "package": "com.luckin.clone.legacy.benchmark",
+    "activity": "com.luckin.clone.MainActivity",
+    "bytes": 1310574,
+    "sha256": "76caccb6bad9762ea4746d3b148949c54c37353dbe761e0b1f082bb4cc5b9d7b",
+    "fonts": {
+      "poppins_bold.ttf": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+      "poppins_medium.ttf": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+      "poppins_regular.ttf": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+      "poppins_semibold.ttf": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+    },
+    "dex_bytes": 1833224,
+    "dex_in_zip": 885036,
+    "libs": {
+      "lib/arm64-v8a/libandroidx.graphics.path.so": 10096
+    },
+    "libs_in_zip": 10096
+  },
+  "jvm": {
+    "package": "com.luckin.clone.benchmark",
+    "activity": "com.luckin.clone.MainActivity",
+    "bytes": 1415090,
+    "sha256": "1d10bb1987aaf0dc76ab5a5d61daa4b582fbcd071d771f0371d7ea6b67ca2010",
+    "fonts": {
+      "poppins_bold.ttf": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+      "poppins_medium.ttf": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+      "poppins_regular.ttf": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+      "poppins_semibold.ttf": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+    },
+    "dex_bytes": 1888564,
+    "dex_in_zip": 966753,
+    "libs": {
+      "lib/arm64-v8a/libandroidx.graphics.path.so": 9952
+    },
+    "libs_in_zip": 9952
+  },
+  "native": {
+    "package": "com.luckin.clone.nativeapp.benchmark",
+    "activity": "android.app.NativeActivity",
+    "bytes": 19482979,
+    "sha256": "a77af63c339923ed009172f773de32508fba4e0d0cb1954a8b97b19f8e8c0f9c",
+    "fonts": {
+      "poppins_bold.ttf": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+      "poppins_medium.ttf": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+      "poppins_regular.ttf": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+      "poppins_semibold.ttf": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+    },
+    "dex_bytes": 19248,
+    "dex_in_zip": 8857,
+    "libs": {
+      "lib/arm64-v8a/libluckin.so": 19149928
+    },
+    "libs_in_zip": 19149928,
+    "load_alignments": [
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate"
+    ],
+    "text_bytes": 11872628,
+    "text_sha256": "c40a4e39c11544c0231c56b4e32a742085e4086e9d0d2378de87a8875c9ba818",
+    "text_breakdown": {
+      "app_kotlin": 393080,
+      "compose_kotlin": 3417788,
+      "other_kotlin": 1279436,
+      "other_symbols": 6673524,
+      "unattributed": 108800
+    }
+  },
+  "local": {
+    "package": "com.luckin.clone.nativeapp.local.benchmark",
+    "activity": "android.app.NativeActivity",
+    "bytes": 19491551,
+    "sha256": "ce738d10aed477f64b4b55c384d627528bf3ca21f122586fd25df64d5b1dbf0c",
+    "fonts": {
+      "poppins_bold.ttf": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+      "poppins_medium.ttf": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+      "poppins_regular.ttf": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+      "poppins_semibold.ttf": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+    },
+    "dex_bytes": 19248,
+    "dex_in_zip": 8857,
+    "libs": {
+      "lib/arm64-v8a/libluckin.so": 19158504
+    },
+    "libs_in_zip": 19158504,
+    "load_alignments": [
+      16384,
+      16384,
+      16384
+    ],
+    "exports": [
+      "ANativeActivity_onCreate"
+    ],
+    "text_bytes": 11878244,
+    "text_sha256": "cdc015d982aef639ba878c5696cbcee244c862c5604802d601b653d6dda9437f",
+    "text_breakdown": {
+      "app_kotlin": 393080,
+      "compose_kotlin": 3421704,
+      "other_kotlin": 1281036,
+      "other_symbols": 6673588,
+      "unattributed": 108836
+    }
+  }
+}
