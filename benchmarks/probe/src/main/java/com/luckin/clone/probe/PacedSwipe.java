@@ -44,15 +44,18 @@ public final class PacedSwipe extends Instrumentation {
         int count = 0;
         long down = SystemClock.uptimeMillis();
         send(ui, down, MotionEvent.ACTION_DOWN, x1, y1);
+        // DOWN can wait for the window to synchronize. Keep that setup
+        // delay outside the clock driving the 850 ms of movement.
+        long start = SystemClock.uptimeMillis();
         try {
             for (int i = 1; i * 1000 < duration * hz; i++) {
                 int elapsed = Math.round(i * 1000f / hz);
-                until(down + elapsed);
+                until(start + elapsed);
                 float f = elapsed / (float) duration;
                 send(ui, down, MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * f, y1 + (y2 - y1) * f);
                 count++;
             }
-            until(down + duration);
+            until(start + duration);
             send(ui, down, MotionEvent.ACTION_UP, x2, y2);
             return count;
         } catch (RuntimeException e) {
