@@ -8,7 +8,7 @@ from unittest.mock import patch
 from apks import sizes
 from compare import FIRST_PAGE, SECOND_PAGE, launch_metrics, schedule, tap_point, validate_motion
 from device import APPS, App, Screen, animations, swipe
-from frames import NS, drag_stats, input_windows, renderer, tap
+from frames import NS, check_period, drag_stats, input_windows, renderer, tap
 from report import check_row, summarize
 
 
@@ -27,6 +27,13 @@ def frame(index, at, worker="RenderThread", **overrides):
 
 
 class DriverTest(unittest.TestCase):
+    def test_refresh_period_tolerance(self):
+        check_period(16666666, 16666665, 16666666)
+        check_period(16666666, 16665666, 16667666)
+        for low, high in [(None, None), (8333333, 16666666), (16666666, 33333333), (16666666, 16667667)]:
+            with self.subTest(low=low, high=high), self.assertRaises(ValueError):
+                check_period(16666666, low, high)
+
     def test_merged_and_individual_nodes(self):
         screen = Screen([["Home\n$6.80", 0, 5, 11, 17], ["Home", 50, 10, 62, 16]])
         self.assertEqual(screen.center("Home"), (56, 13))

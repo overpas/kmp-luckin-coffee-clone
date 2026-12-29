@@ -17,6 +17,13 @@ def ms(ns):
     return round(ns / NS, 3)
 
 
+def check_period(expected, low, high):
+    # VSP-period is an estimate. The 60 Hz emulator reported 16,666,665 and
+    # 16,666,666 ns within a single trace. Allow 1 microsecond of clock variation.
+    if low is None or high is None or not expected - 1000 <= low <= high <= expected + 1000:
+        raise ValueError(f"Expected refresh period {expected} ± 1000 ns, got {low}..{high}")
+
+
 def one(rows, what):
     rows = list(rows)
     if len(rows) != 1:
@@ -264,8 +271,7 @@ def analyze(file, app, case, drag_count=DRAG_COUNT, period=None):
             """),
                 "display period",
             )
-            if (timing.low, timing.high) != (period, period):
-                raise ValueError(f"Expected fixed refresh period {period}, got {timing.low}..{timing.high}")
+            check_period(period, timing.low, timing.high)
         frames = display_frames(tp, pkg)
         if case in STARTS:
             return startup(tp, app, case, frames), []
