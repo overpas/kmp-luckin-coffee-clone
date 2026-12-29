@@ -103,6 +103,65 @@ completed trace hashes, and keeps rejected traces separately. Inspect `failures.
 if an attempted measurement failed. Large traces and full screenshot sets stay in
 the ignored `benchmarks/runs/` directory.
 
+### Quiet drag and memory breakdown
+
+The default scenarios stay in portrait. For a scrolling surface with no ongoing
+animation, run `--cases account` separately. It opens Account, rotates to landscape
+to expose more vertical scrolling, and restores the original portrait rotation
+setting after each trial. Recheck the coordinates on a different display. As with
+the primary run, use `--apps legacy jvm native local --rounds 24` for all four builds.
+
+The separate [memory test](memory.py) repeats controlled cold launches of the
+matched JVM and Native apps without tracing. It captures `dumpsys meminfo` once
+per launch at the same three-second delay. The seven App Summary categories add
+up to total PSS. The `code_*_kib` columns give private clean plus private dirty
+pages for six types of mappings and the remaining Code total. The `Other mmap` and `Unknown`
+PSS rows overlap App Summary categories.
+The program checks the schedule and totals and can reparse the original dumps.
+
+```sh
+python benchmarks/compare.py --cases account --animations --rounds 6 --out benchmarks/runs/account
+python benchmarks/report.py benchmarks/runs/account --traces benchmarks/runs/account/traces
+python benchmarks/memory.py --rounds 12 --animations --out benchmarks/runs/memory
+python benchmarks/memory.py --check benchmarks/runs/memory --dumps benchmarks/runs/memory
+```
+
+In Android Bridge, prefix the two device runs with `android-bridge run`.
+The report and `--check` commands work offline.
+
+### Investigate startup
+
+Pass `--stages` with `--traces` to the reporter to write `stages.csv` next to
+the startup results. This analysis uses Android's activity callbacks, the
+first buffer submission and the first display presentation. The duration
+of `activityDestroy` is part of the interval before `activityStart`.
+The four consecutive wall times and the three thread CPU times are each
+checked against their respective totals. Subsequent replays compare the saved
+stage measurements with every trace.
+
+```sh
+python benchmarks/report.py benchmarks/runs/pair --traces benchmarks/runs/pair/traces --stages
+python benchmarks/report.py benchmarks/runs/pair --pair native jvm
+```
+
+To see the first frame inside Skiko, collect a separate set of launches
+with app tracing. This uses the same release binaries and enables additional
+ATrace sections for the launched package. Keep these timings separate from
+the primary run. App tracing can change the runtime cost.
+
+```sh
+python benchmarks/compare.py --apps native --cases cold warm --trace-app \
+    --animations --rounds 12 --out benchmarks/runs/profile
+python benchmarks/report.py benchmarks/runs/profile --traces benchmarks/runs/profile/traces --stages
+```
+
+To compare both native libraries, use `--apps native local`. The reporter
+checks the recording and rendering threads and ties the first Skiko sections
+to the first app buffer. `submit_ms` in this stage table is time in
+`Skiko:submit` before the EGL swap, and `submit_cpu_ms` is scheduled CPU time
+on the GL worker inside that section. EGL setup and picture recording can
+overlap. The final column gives the median of the next ten submit durations.
+
 ## Workloads
 
 Both launchers recognize the boolean intent extra `benchmark`. A normal launch keeps
@@ -119,6 +178,7 @@ paging. The other animations continue, including the banner artwork, badges and 
 | `menu` | Scroll the product list next to the category sidebar. Track the first latte card or its title. |
 | `pager` | Swipe the horizontal hero between “BLUE-MING NEW YEAR” and “LUCKIN DAY”. |
 | `tap` | Tap Order from the settled Account screen. Verify the empty orders view. |
+| `account` (optional) | In landscape, drag on the blue Account header and follow the login button. Require an idle display before each DOWN and a fresh submission afterward. |
 
 Each drag trial warms the path in both directions, then records four alternating 850 ms
 gestures. Bounds or banner text are checked after each settles. A forward vertical drag
@@ -126,6 +186,9 @@ must move its anchor by at least 20% of display height, and a reverse drag must 
 within 10% of its starting height. JVM exposes the product label while Native merges the
 card into one accessibility node, so absolute card coordinates can differ. The tap uses
 the same coordinate in all four apps and checks that it is inside the Order target.
+For Home and Menu the first anchor is the reference position before warming up.
+Account uses the measured return position after its warm-up. Subsequent anchors
+come from the end of the preceding drag.
 
 ## How to read the output
 
@@ -142,13 +205,17 @@ the same coordinate in all four apps and checks that it is inside the Order targ
   [The analyzer](frames.py) links the app’s BLAST frame number to the layer latch and
   SurfaceFlinger commit, then to a completed FrameTimeline display token. It checks
   HWUI RenderThread or non-main EGL worker submission and fixed refresh period.
+  The VSP-period estimate must stay within 1 µs of the device period throughout
+  the trace, allowing small variations in the estimate at a constant refresh rate.
   The nearest-rank p95 uses gaps inside individual drags. The 25 ms threshold is a
   pacing diagnostic at 60 Hz. A short window can straddle refresh boundaries, giving
   a rate just above 60. A newly presented buffer may contain only an animation.
 * CPU covers all scheduled app threads clipped to the input windows. This is CPU time
   summed across cores, excluding GPU and compositor work. The renderer is the thread
   that submits buffers. The idle sample is a one-second interval before the first drag
-  with animations running and no touch input.
+  with no touch input. Home, Menu and the pager are still animating. The optional
+  Account drag requires zero app presentations in this baseline and in the 100 ms
+  before each DOWN.
 * `gestures.csv` preserves movement checks, motion event counts, presentation gaps
   and DOWN-to-first-presentation timings. The second timing excludes buffers queued
   before DOWN. Both can include an unrelated animated frame.
@@ -161,6 +228,9 @@ the same coordinate in all four apps and checks that it is inside the Order targ
   tables offline. With `--traces`, the reporter also rechecks each trace hash and
   recomputes the Perfetto fields. Command timings, memory and accessibility checks
   come from the live run.
+  Pass `--pair native jvm` or `--pair local native` to show the median and quartiles
+  of the within-round differences, plus how often the first value was lower.
+  This can differ from subtracting the two independent medians.
 * `apks.json` checks signatures, ZIP alignment, native exports and ELF LOAD alignment.
   With an unstripped ARM64 link file, it first matches the packaged .text bytes and
   then counts named code ranges once. The categories reflect symbol names and do
@@ -179,4 +249,13 @@ reverses or overshoots the expected area. Give each build a distinct output file
 
 ```sh
 python benchmarks/fling.py --apps native --repeats 20 --animations --out benchmarks/runs/fling.csv
+```
+
+For an independent Menu distance check, use the bottom of the product title
+or merged product card. The top edge used to confirm motion in `gestures.csv`
+can be clipped by the fixed header on Native. The lower edge stays visible.
+
+```sh
+python benchmarks/fling.py --case menu --apps jvm native --repeats 6 --animations \
+    --out benchmarks/runs/menu-distance.csv
 ```

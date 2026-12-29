@@ -27,9 +27,13 @@ duration_ms: 30000
 
 
 @contextmanager
-def record(file):
+def record(file, trace_app=None):
     remote = f"/data/misc/perfetto-traces/luckin-{os.getpid()}.pftrace"
-    pid = int(adb("shell", "perfetto", "--background-wait", "--txt", "-c", "-", "-o", remote, data=CONFIG))
+    config = CONFIG
+    if trace_app:
+        marker = b'atrace_categories: "am"'
+        config = config.replace(marker, f'atrace_apps: "{trace_app}"\n  '.encode() + marker)
+    pid = int(adb("shell", "perfetto", "--background-wait", "--txt", "-c", "-", "-o", remote, data=config))
     try:
         try:
             time.sleep(0.4)

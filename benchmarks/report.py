@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import math
+import sys
 from collections import defaultdict
 from pathlib import Path
 from statistics import median, quantiles
@@ -101,6 +102,8 @@ def check_row(row, gestures, height):
         return
     if [int(g["gesture"]) for g in gestures] != list(range(1, DRAG_COUNT + 1)):
         raise ValueError(f"Missing or duplicate drags in {key(row)}")
+    if case == "account" and (int(row["idle_frames"]) or any(int(g["already_queued"]) for g in gestures)):
+        raise ValueError(f"Unexpected Account rendering before input in {key(row)}")
     for field in ("frames", "gaps_over_25_ms"):
         if sum(int(g[field]) for g in gestures) != int(row[field]):
             raise ValueError(f"Inconsistent {field} for {key(row)}")
@@ -117,17 +120,42 @@ def check_row(row, gestures, height):
         validate_motion(case, initial, previous, i % 2 == 0, height)
 
 
-def replay(file, row, gestures, period):
+def replay(file, row, gestures, period, stages=None, trace_app=False):
     if hashlib.sha256(file.read_bytes()).hexdigest() != row["trace_sha256"]:
         raise ValueError(f"Trace hash mismatch for {file}")
-    metrics, details = analyze(file, row["app"], row["case"], period=period)
+    breakdown = {} if stages is not None and row["case"] in STARTS else None
+    metrics, details = analyze(
+        file, row["app"], row["case"], period=period, stages=breakdown, trace_app=trace_app
+    )
     for expected, actual in [(row, metrics), *zip(gestures, details, strict=True)]:
         for field, value in actual.items():
             if str(value) != expected[field]:
                 raise ValueError(f"{file} {field} expected {expected[field]}, got {value}")
+    if breakdown is not None:
+        stages.append({**{k: row[k] for k in (*IDS, "trace_sha256")}, **breakdown})
 
 
-def validate(root, traces=None):
+def check_stages(rows, stages):
+    launches = {key(r): r for r in rows if r["case"] in STARTS}
+    if len(stages) != len(launches) or set(map(key, stages)) != set(launches):
+        raise ValueError("Stages do not match startup trials")
+    for stage in stages:
+        row = launches[key(stage)]
+        wall = ("before_start_ms", "start_through_resume_ms", "resume_to_submit_ms", "submit_to_present_ms")
+        thread = ("main_cpu_ms", "render_cpu_ms", "other_cpu_ms")
+        if stage["trace_sha256"] != row["trace_sha256"]:
+            raise ValueError(f"Stage trace mismatch for {key(stage)}")
+        for fields, target in ((wall, "first_present_ms"), (thread, "cpu_to_present_ms")):
+            parts = [float(stage[k]) for k in fields]
+            if min(parts) < 0 or not math.isclose(sum(parts), float(row[target]), abs_tol=0.003):
+                raise ValueError(f"Inconsistent stage total for {key(stage)} {target}")
+        if not 0 <= float(stage["destroy_within_before_start_ms"]) <= float(stage["before_start_ms"]):
+            raise ValueError(f"Invalid destruction interval for {key(stage)}")
+        if stage.get("submit_ms") and not 0 < float(stage["submit_cpu_ms"]) <= float(stage["submit_ms"]):
+            raise ValueError(f"Inconsistent Skiko submit time for {key(stage)}")
+
+
+def validate(root, traces=None, *, stages=None):
     device = json.loads((root / "device.json").read_text())
     plan = schedule(device["apps"], device["cases"], device["rounds"], device["seed"])
     rows, gestures = {}, defaultdict(list)
@@ -144,11 +172,37 @@ def validate(root, traces=None):
         raise ValueError("Duplicate trace")
     for index, task in enumerate(plan, 1):
         row, details = rows[key(task)], gestures[key(task)]
-        check_row(row, details, device["display_px"][1])
+        size = device["account_landscape_px"] if row["case"] == "account" else device["display_px"]
+        check_row(row, details, size[1])
         if traces:
             file = traces / f"{index:03}-{row['case']}-{row['app']}.pftrace"
-            replay(file, row, details, device["period_ns"])
+            replay(file, row, details, device["period_ns"], stages, device.get("trace_app", False))
+            if index % 50 == 0 or index == len(plan):
+                print(f"Replayed {index}/{len(plan)} traces", file=sys.stderr, flush=True)
+    if (root / "stages.csv").is_file():
+        saved = read(root / "stages.csv")
+        check_stages(rows.values(), saved)
+        if stages is not None and saved != [{k: str(v) for k, v in r.items()} for r in stages]:
+            raise ValueError("Saved stages differ from replay")
     return device, list(rows.values())
+
+
+def quartiles(values):
+    return quantiles(values, n=4, method="inclusive") if len(values) > 1 else values * 3
+
+
+def paired(device, rows, left, right):
+    """Subtract within each round so both observations come from the same order block."""
+    by_round = {(r["case"], r["app"], int(r["round"])): r for r in rows}
+    for case in device["cases"]:
+        kind = next(k for k, cases in FILES.items() if case in cases)
+        for metric in METRICS[kind]:
+            differences = [
+                float(by_round[case, left, i][metric]) - float(by_round[case, right, i][metric])
+                for i in range(1, device["rounds"] + 1)
+            ]
+            q1, middle, q3 = quartiles(differences)
+            yield case, metric, q1, middle, q3, sum(d < 0 for d in differences)
 
 
 def summarize(device, rows):
@@ -158,7 +212,7 @@ def summarize(device, rows):
             group = [r for r in rows if (r["case"], r["app"]) == (case, app)]
             for metric in METRICS[kind]:
                 values = [float(r[metric]) for r in group]
-                q1, _, q3 = quantiles(values, n=4, method="inclusive") if len(values) > 1 else values * 3
+                q1, _, q3 = quartiles(values)
                 yield {
                     "case": case,
                     "app": app,
@@ -176,11 +230,30 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--traces", type=Path, help="Recompute the trace-derived fields too")
+    parser.add_argument("--stages", action="store_true", help="Derive activity startup stages on replay")
+    parser.add_argument(
+        "--pair", nargs=2, choices=APPS, help="Show within-round differences, first minus second"
+    )
     options = parser.parse_args()
-    data, trials = validate(options.root, options.traces)
+    if options.stages and not options.traces:
+        parser.error("--stages requires --traces")
+    stage_file = options.root / "stages.csv"
+    stages = [] if options.traces and (options.stages or stage_file.exists()) else None
+    data, trials = validate(options.root, options.traces, stages=stages)
     summary = list(summarize(data, trials))
     if read(options.root / "summary.csv") != [{k: str(v) for k, v in r.items()} for r in summary]:
         raise ValueError("Summary does not match raw results")
     print(f"Validated {len(trials)} trials.")
-    for row in summary:
-        print(f"{row['case']:6} {row['app']:6} {row['metric']:26} {row['median']:10.3f}")
+    if options.stages and not stage_file.exists():
+        check_stages(trials, stages)
+        write(stage_file, stages)
+    if options.pair:
+        if len(set(options.pair)) != 2 or set(options.pair) - set(data["apps"]):
+            parser.error("Choose two different builds in this run")
+        print(f"{options.pair[0]} minus {options.pair[1]} per round")
+        print(f"{'case':8} {'metric':26} {'q1':>10} {'median':>10} {'q3':>10} {'lower':>8}")
+        for case, metric, q1, middle, q3, lower in paired(data, trials, *options.pair):
+            print(f"{case:8} {metric:26} {q1:10.3f} {middle:10.3f} {q3:10.3f} {lower:5}/{data['rounds']}")
+    else:
+        for row in summary:
+            print(f"{row['case']:8} {row['app']:6} {row['metric']:26} {row['median']:10.3f}")

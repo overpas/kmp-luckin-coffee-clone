@@ -7,8 +7,10 @@ from statistics import median
 from device import APPS
 
 STARTS = ("demo", "cold", "warm")
-DRAGS = ("home", "menu", "pager")
-SCENARIOS = STARTS + DRAGS + ("tap",)
+ANIMATED_DRAGS = ("home", "menu", "pager")
+DRAGS = ANIMATED_DRAGS + ("account",)
+DEFAULT_SCENARIOS = STARTS + ANIMATED_DRAGS + ("tap",)
+SCENARIOS = DEFAULT_SCENARIOS + ("account",)
 NS = 1_000_000
 DRAG_COUNT = 4
 
@@ -88,7 +90,7 @@ def renderer(frames, app):
     raise ValueError(f"Unexpected renderer for {app}: { {(f.worker, f.egl) for f in frames} }")
 
 
-def cpu(tp, pkg, frames, windows):
+def cpu(tp, pkg, frames, windows, *, require_render=True):
     times = ",".join(f"({begin},{end})" for begin, end in windows)
     workers = ",".join(str(t) for t in {f.utid for f in frames})
     totals = {"main": 0, "render": 0, "other": 0}
@@ -106,12 +108,95 @@ def cpu(tp, pkg, frames, windows):
     """):
         observed.add(row.t0)
         totals[row.kind] += row.elapsed
-    if len(observed) != len(windows) or not totals["main"] or not totals["render"]:
+    if require_render and (len(observed) != len(windows) or not totals["main"] or not totals["render"]):
         raise ValueError(f"Missing scheduler data for {pkg}")
     return totals
 
 
-def startup(tp, app, case, frames):
+def launch_stages(tp, pkg, launch, first, totals):
+    """Partition the wall clock at Android activity callbacks and first submission."""
+    callbacks = list(
+        tp.query(f"""
+        SELECT s.name, s.ts, s.dur
+        FROM slice s JOIN thread_track tr ON tr.id = s.track_id
+        JOIN thread t USING (utid) JOIN process p USING (upid)
+        WHERE p.name = '{pkg}' AND t.tid = p.pid
+          AND s.ts BETWEEN {launch.ts} AND {first.presented}
+          AND s.name IN ('activityDestroy', 'activityStart', 'activityResume')
+          AND s.dur >= 0
+    """)
+    )
+
+    def callback(name):
+        return one((s for s in callbacks if s.name == name), name)
+
+    start, resume = callback("activityStart"), callback("activityResume")
+    end = resume.ts + resume.dur
+    if not launch.ts <= start.ts <= resume.ts <= end <= first.submitted:
+        raise ValueError("Unexpected startup callback order")
+    destroyed = 0
+    if launch.startup_type == "warm":
+        previous = callback("activityDestroy")
+        if previous.ts + previous.dur > start.ts:
+            raise ValueError("Overlapping activity destruction and start")
+        destroyed = previous.dur
+    return {
+        "before_start_ms": ms(start.ts - launch.ts),
+        "destroy_within_before_start_ms": ms(destroyed),
+        "start_through_resume_ms": ms(end - start.ts),
+        "resume_to_submit_ms": ms(first.submitted - end),
+        "submit_to_present_ms": ms(first.presented - first.submitted),
+        **{key + "_cpu_ms": ms(value) for key, value in totals.items()},
+    }
+
+
+def skiko_stages(tp, pkg, launch, first):
+    """Measure the native first frame in a separate run with app tracing enabled."""
+    labels = {
+        "Skiko:initEGL": "init_egl_ms",
+        "Skiko:attachEGL": "attach_egl_ms",
+        "Skiko:record": "record_ms",
+        "Skiko:replay": "replay_ms",
+        "Skiko:submit": "submit_ms",
+    }
+    keys = (*labels.values(), "submit_cpu_ms", "next_10_submit_median_ms")
+    if first.worker == "RenderThread":
+        return dict.fromkeys(keys, "")
+    sections = list(
+        tp.query(f"""
+        SELECT s.name, s.ts, s.dur, t.utid, t.tid = p.pid AS main
+        FROM slice s JOIN thread_track tr ON tr.id = s.track_id
+        JOIN thread t USING (utid) JOIN process p USING (upid)
+        WHERE p.name = '{pkg}' AND s.name GLOB 'Skiko:*'
+          AND s.ts >= {launch.ts} AND s.dur > 0
+        ORDER BY s.ts
+    """)
+    )
+    result = {}
+    for label, key in labels.items():
+        event = one((s for s in sections if s.name == label and s.ts < first.submitted), label)
+        expected_thread = event.main if label == "Skiko:record" else event.utid == first.utid
+        if not expected_thread or event.ts + event.dur > first.submitted:
+            raise ValueError(f"Unexpected first frame {label} section")
+        result[key] = ms(event.dur)
+        if label == "Skiko:submit":
+            window = [(event.ts, event.ts + event.dur)]
+            times = cpu(tp, pkg, [first], window, require_render=False)
+            if not 0 < times["render"] <= event.dur:
+                raise ValueError("Invalid submit worker CPU time")
+            result["submit_cpu_ms"] = ms(times["render"])
+    later = [
+        s.dur
+        for s in sections
+        if s.name == "Skiko:submit" and s.utid == first.utid and s.ts > first.submitted
+    ][:10]
+    if len(later) != 10:
+        raise ValueError("Missing later Skiko submissions")
+    result["next_10_submit_median_ms"] = ms(median(later))
+    return result
+
+
+def startup(tp, app, case, frames, stages=None, trace_app=False):
     pkg = APPS[app].package
     launch = one(
         tp.query(f"""
@@ -135,6 +220,10 @@ def startup(tp, app, case, frames):
     if min(reported, first.submitted) < launch.ts:
         raise ValueError("Unexpected activity buffer or launch marker before start")
     totals = cpu(tp, pkg, [first], [(launch.ts, first.presented)])
+    if stages is not None:
+        stages.update(launch_stages(tp, pkg, launch, first, totals))
+        if trace_app:
+            stages.update(skiko_stages(tp, pkg, launch, first))
     return {
         "renderer": key,
         "startup_ms": ms(launch.dur),
@@ -163,16 +252,16 @@ def input_windows(tp, pkg, count):
     return [(start, end) for (start, _), (end, _) in zip(edges[::2], edges[1::2], strict=True)], moves
 
 
-def tap(app, frames, start):
+def quiet_response(app, frames, start):
     # Account has no infinite transitions once its entrance settles. Reject busy windows.
     if any(start - 100 * NS <= f.presented < start for f in frames):
-        raise ValueError("Account was still rendering before the tap")
+        raise ValueError("Account was still rendering before DOWN")
     first = next((f for f in frames if f.presented >= start), None)
     if first is None:
-        raise ValueError("No app presentation after tap")
+        raise ValueError("No app presentation after DOWN")
     key = renderer([first], app)
     if first.submitted < start or first.presented - start > 1_000 * NS:
-        raise ValueError("Tap response is ambiguous or missing")
+        raise ValueError("Input response is ambiguous or missing")
     return {
         "renderer": key,
         "submit_ms": ms(first.submitted - start),
@@ -190,8 +279,8 @@ def drag_stats(windows, moves, frames):
             raise ValueError(f"Invalid 850 ms gesture {index} ({len(events)} moves, {len(group)} frames)")
         delays = [b.presented - a.presented for a, b in pairwise(group)]
         inputs = [b - a for a, b in pairwise(events)]
-        # These screens are animating before DOWN. Distinguish an already-queued frame
-        # from a fresh submission. Neither proves when scroll content first changed.
+        # On an animated screen the next frame may already be in flight.
+        # Even a fresh submission may belong to an unrelated animation.
         fresh = next((f for f in group if f.submitted is not None and f.submitted >= begin), None)
         if fresh is None:
             raise ValueError(f"No new submission during drag {index}")
@@ -215,20 +304,25 @@ def drag_stats(windows, moves, frames):
     return active, gaps, details
 
 
-def scroll(tp, app, frames, windows, moves):
+def scroll(tp, app, frames, windows, moves, *, quiet=False):
     active, gaps, details = drag_stats(windows, moves, frames)
+    if quiet:
+        for begin, _ in windows:
+            quiet_response(app, frames, begin)
     key = renderer(active, app)
     pkg = APPS[app].package
     times = cpu(tp, pkg, active, windows)
     duration = sum(end - begin for begin, end in windows)
     n = len(active)
-    # First DOWN follows 1.5 s of animation without input. Use a 1 s interior interval.
+    # First DOWN follows 1.5 s without input. Use a 1 s interior interval.
     start = windows[0][0]
     idle_window = [(start - 1200 * NS, start - 200 * NS)]
     idle = [f for f in frames if idle_window[0][0] <= f.presented < idle_window[0][1]]
-    if renderer(idle, app) != key:
+    if quiet and idle:
+        raise ValueError("Account presented frames during the idle baseline")
+    if not quiet and renderer(idle, app) != key:
         raise ValueError("Missing animated baseline")
-    idle_times = cpu(tp, pkg, idle, idle_window)
+    idle_times = cpu(tp, pkg, idle or active, idle_window, require_render=not quiet)
     row = dict(
         renderer=key,
         active_ms=ms(duration),
@@ -249,7 +343,7 @@ def scroll(tp, app, frames, windows, moves):
     return row, details
 
 
-def analyze(file, app, case, drag_count=DRAG_COUNT, period=None):
+def analyze(file, app, case, drag_count=DRAG_COUNT, period=None, stages=None, trace_app=False):
     from perfetto.trace_processor import TraceProcessor
 
     pkg = APPS[app].package
@@ -274,13 +368,13 @@ def analyze(file, app, case, drag_count=DRAG_COUNT, period=None):
             check_period(period, timing.low, timing.high)
         frames = display_frames(tp, pkg)
         if case in STARTS:
-            return startup(tp, app, case, frames), []
+            return startup(tp, app, case, frames, stages, trace_app), []
         if case == "tap":
             windows, moves = input_windows(tp, pkg, 1)
             if moves:
                 raise ValueError("Unexpected MOVE during tap")
-            return tap(app, frames, windows[0][0]), []
+            return quiet_response(app, frames, windows[0][0]), []
         if case not in DRAGS:
             raise ValueError(case)
         windows, moves = input_windows(tp, pkg, drag_count)
-        return scroll(tp, app, frames, windows, moves)
+        return scroll(tp, app, frames, windows, moves, quiet=case == "account")

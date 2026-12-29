@@ -15,7 +15,8 @@ from pathlib import Path
 
 from capture import record
 from device import APPS, HOME, LATTE, MENU, animations, apk, display_size, shell, swipe
-from frames import DRAG_COUNT, DRAGS, SCENARIOS, STARTS, analyze, one
+from frames import DEFAULT_SCENARIOS, DRAG_COUNT, DRAGS, SCENARIOS, STARTS, analyze, one
+from smoke import landscape
 
 FIRST_PAGE = "BLUE-MING NEW YEAR"
 SECOND_PAGE = "LUCKIN DAY"
@@ -58,6 +59,10 @@ def metadata(args):
     size = list(display_size())
     if size[0] >= size[1]:
         raise ValueError("Rotate to portrait first")
+    if "account" in args.cases:
+        info["account_landscape_px"] = size[::-1]
+    if getattr(args, "trace_app", False):
+        info["trace_app"] = True
     revision = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent, text=True
     ).strip()
@@ -115,7 +120,7 @@ def launch_metrics(package, since, log, memory):
     }
 
 
-def launch(app, case, trace):
+def launch(app, case, trace, trace_app=False):
     warm = case == "warm"
     if warm:
         app.launch()
@@ -123,7 +128,7 @@ def launch(app, case, trace):
         app.screen(*HOME)
         pid = shell(f"pidof {app.package}")
         shell("input keyevent HOME; sleep 1")
-    with record(trace):
+    with record(trace, app.package if trace_app else None):
         since = float(shell("date +%s.%N"))
         displayed = app.launch(warm=warm, demo=case == "demo")
         time.sleep(3)
@@ -136,6 +141,12 @@ def launch(app, case, trace):
 
 
 def drag_marker(app, case, forward):
+    if case == "account":
+        screen = app.screen("Login / Sign Up", "Account")
+        x, y = screen.center("Account")
+        if x <= y:
+            raise RuntimeError("Expected landscape Account")
+        return screen.find("Login / Sign Up")[1]
     if case == "pager":
         label = SECOND_PAGE if forward else FIRST_PAGE
         screen = app.screen(*HOME, label)
@@ -160,6 +171,7 @@ def validate_motion(case, initial, current, forward, height):
 
 
 def drags(app, case, trace, size):
+    height = size[0] if case == "account" else size[1]
     if case == "menu":
         app.screen(*HOME).tap("Menu")
         time.sleep(1.4)
@@ -171,12 +183,14 @@ def drags(app, case, trace, size):
         duration = 600 if warmup and not forward and case != "pager" else 850
         shell(swipe(case, size, not forward, duration) + "; sleep 0.95")
         marker = drag_marker(app, case, forward)
-        validate_motion(case, initial, marker, forward, size[1])
+        validate_motion(case, initial, marker, forward, height)
         return marker
 
     # Precompose the next cards/page in both directions. Return to the same starting point.
     move(0, warmup=True)
-    move(1, warmup=True)
+    reset = move(1, warmup=True)
+    if case == "account":
+        initial = reset
     markers = []
     with record(trace):
         time.sleep(1.5)
@@ -194,9 +208,15 @@ def interaction(app, case, trace, size):
     time.sleep(1)
     pid = shell(f"pidof {app.package}")
     home = app.screen(*HOME, FIRST_PAGE)
-    if case == "tap":
+    if case in ("tap", "account"):
         home.tap("Account")
         time.sleep(1.3)
+    if case == "account":
+        app.screen("Guest User", "Account")
+        with landscape():
+            time.sleep(0.5)
+            markers = drags(app, case, trace, size)
+    elif case == "tap":
         x, y = tap_point(size)
         left, top, right, bottom = app.screen("Guest User", "Order").find("Order")
         if not (left <= x < right and top <= y < bottom):
@@ -219,7 +239,7 @@ def trial(task, trace, device):
     app.stop()
     try:
         if case in STARTS:
-            metrics = launch(app, case, trace)
+            metrics = launch(app, case, trace, device.get("trace_app", False))
         else:
             markers = interaction(app, case, trace, device["display_px"])
     finally:
@@ -288,16 +308,27 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apps", choices=APPS, nargs="+", default=["jvm", "native"])
-    parser.add_argument("--cases", choices=SCENARIOS, nargs="+", default=list(SCENARIOS))
+    parser.add_argument(
+        "--cases",
+        choices=SCENARIOS,
+        nargs="+",
+        default=list(DEFAULT_SCENARIOS),
+        help="The optional account drag rotates to landscape and restores portrait.",
+    )
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--pilot", action="store_true", help="Allow a partial block for a trial run")
     parser.add_argument("--animations", action="store_true", help="Temporarily set animator scale to 1")
+    parser.add_argument(
+        "--trace-app", action="store_true", help="Enable additional app trace sections at launch"
+    )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument(
         "--resume", action="store_true", help="Continue an interrupted run with the same inputs"
     )
     args = parser.parse_args()
+    if args.trace_app and set(args.cases) - set(STARTS):
+        parser.error("--trace-app is for startup diagnostics only. Specify --cases cold warm")
     if len(set(args.apps)) != len(args.apps) or len(set(args.cases)) != len(args.cases):
         parser.error("Supply unique app and scenario names")
     count = math.factorial(len(args.apps))

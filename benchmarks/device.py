@@ -149,16 +149,17 @@ def apk(package):
 
 
 def swipe(case, size, reverse=False, duration=850):
-    # Portrait reference display, 1080 x 2400. Stay clear of the floating cart.
+    # size is the portrait display size. Account rotates to get a longer scroll range.
     x, y, end_x, end_y = {
         "home": (535, 1680, 535, 650),
         "menu": (660, 1610, 660, 930),
         "pager": (925, 430, 155, 430),
+        # Start both directions in the blue header, left of the login button.
+        "account": (600, 640, 600, 250),
     }[case]
     if reverse:
         x, y, end_x, end_y = end_x, end_y, x, y
-    width, height = size
-    return (
-        f"input swipe {round(x * width / 1080)} {round(y * height / 2400)} "
-        f"{round(end_x * width / 1080)} {round(end_y * height / 2400)} {duration}"
-    )
+    sx, sy = size[0] / 1080, size[1] / 2400
+    if case == "account":
+        sx, sy = sy, sx
+    return f"input swipe {round(x * sx)} {round(y * sy)} {round(end_x * sx)} {round(end_y * sy)} {duration}"

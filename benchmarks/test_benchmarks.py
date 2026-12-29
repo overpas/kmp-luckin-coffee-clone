@@ -8,8 +8,9 @@ from unittest.mock import patch
 from apks import sizes
 from compare import FIRST_PAGE, SECOND_PAGE, launch_metrics, schedule, tap_point, validate_motion
 from device import APPS, App, Screen, animations, swipe
-from frames import NS, check_period, drag_stats, input_windows, renderer, tap
-from report import check_row, summarize
+from frames import NS, check_period, drag_stats, input_windows, quiet_response, renderer, skiko_stages
+from memory import parse_memory
+from report import check_row, check_stages, paired, summarize
 
 
 def frame(index, at, worker="RenderThread", **overrides):
@@ -33,6 +34,45 @@ class DriverTest(unittest.TestCase):
         for low, high in [(None, None), (8333333, 16666666), (16666666, 33333333), (16666666, 16667667)]:
             with self.subTest(low=low, high=high), self.assertRaises(ValueError):
                 check_period(16666666, low, high)
+
+    def test_account_uses_the_rotated_display(self):
+        size = (1080, 2400)
+        self.assertEqual(swipe("account", size), "input swipe 600 640 600 250 850")
+        self.assertEqual(swipe("account", (720, 1600), True), "input swipe 400 167 400 427 850")
+        validate_motion("account", 600, 216, True, 1080)
+        validate_motion("account", 600, 597, False, 1080)
+        with self.assertRaises(ValueError):
+            validate_motion("account", 600, 591, True, 1080)
+
+    def test_memory_summary(self):
+        sample = """
+         .so mmap    240   4    5
+        .ttf mmap     37   0   17
+       Other mmap     34   2   29
+          Unknown     72   69    4
+              App Summary
+           Java Heap:      800   2048
+         Native Heap:      531   1144
+                Code:       26    142
+               Stack:       11     12
+            Graphics:        0      0
+       Private Other:      152
+              System:      300
+           TOTAL PSS:     1820            TOTAL RSS:    9999
+        """
+        fields = parse_memory(sample)
+        self.assertEqual(fields["pss_kib"], 1820)
+        self.assertEqual(fields["rss_kib"], 9999)
+        self.assertEqual(fields["code_so_kib"], 9)
+        self.assertEqual(fields["code_ttf_kib"], 17)
+        self.assertEqual(fields["other_mmap_pss_kib"], 34)
+        self.assertEqual(fields["unknown_pss_kib"], 72)
+        self.assertEqual(fields["private_other_kib"], 152)
+        with self.assertRaises(ValueError):
+            parse_memory(sample.replace("1820", "1819"))
+        self.assertEqual(parse_memory(sample.replace("ttf mmap", "extra mmap"))["code_remaining_kib"], 17)
+        with self.assertRaises(ValueError):
+            parse_memory(sample.replace("0   17", "0   30"))
 
     def test_merged_and_individual_nodes(self):
         screen = Screen([["Home\n$6.80", 0, 5, 11, 17], ["Home", 50, 10, 62, 16]])
@@ -96,6 +136,58 @@ class DriverTest(unittest.TestCase):
 
 
 class TraceTest(unittest.TestCase):
+    @patch("frames.cpu", return_value={"render": 2 * NS})
+    def test_skiko_sections_belong_to_first_render_worker(self, cpu):
+        first = frame(1, 60, "GL", utid=20)
+        launch = SimpleNamespace(ts=100)
+        events = [
+            SimpleNamespace(
+                name="Skiko:" + label,
+                ts=i * 10 * NS,
+                dur=3 * NS,
+                utid=10 if label == "record" else 20,
+                main=label == "record",
+            )
+            for i, label in enumerate(["initEGL", "attachEGL", "record", "replay", "submit"], 1)
+        ]
+        events.extend(
+            SimpleNamespace(name="Skiko:submit", ts=i * 15 * NS, dur=NS, utid=20, main=False)
+            for i in range(5, 15)
+        )
+        tp = SimpleNamespace(query=lambda query: events)
+        result = skiko_stages(tp, "sample", launch, first)
+        self.assertEqual(result["submit_ms"], 3)
+        self.assertEqual(result["submit_cpu_ms"], 2)
+        self.assertEqual(result["next_10_submit_median_ms"], 1)
+        self.assertEqual(cpu.call_args.args[3], [(50 * NS, 53 * NS)])
+        events[3].utid = 17
+        with self.assertRaises(ValueError):
+            skiko_stages(tp, "sample", launch, first)
+
+    def test_launch_stage_sums(self):
+        common = {"case": "warm", "round": "1", "position": "1", "app": "native", "trace_sha256": "abc"}
+        row = dict(**common, first_present_ms="126.5", cpu_to_present_ms="115.125")
+        stages = dict(
+            **common,
+            before_start_ms=28,
+            destroy_within_before_start_ms=20,
+            start_through_resume_ms=6,
+            resume_to_submit_ms=86,
+            submit_to_present_ms=6.5,
+            main_cpu_ms=47,
+            render_cpu_ms=67,
+            other_cpu_ms=1.125,
+        )
+        check_stages([row], [stages])
+        for change in (
+            {"render_cpu_ms": 30},
+            {"destroy_within_before_start_ms": 29},
+            {"resume_to_submit_ms": 80},
+            {"trace_sha256": "other"},
+        ):
+            with self.assertRaises(ValueError):
+                check_stages([row], [{**stages, **change}])
+
     def test_renderer_and_fallback(self):
         self.assertEqual(renderer([frame(1, 10)], "jvm"), "hwui")
         self.assertEqual(renderer([frame(1, 10, "Thread-2")], "local"), "gl-worker")
@@ -112,12 +204,12 @@ class TraceTest(unittest.TestCase):
                 renderer(group, "native")
 
     def test_ambiguous_tap(self):
-        result = tap("jvm", [frame(1, 125)], 100 * NS)
+        result = quiet_response("jvm", [frame(1, 125)], 100 * NS)
         self.assertEqual(result["response_ms"], 25)
         self.assertEqual(result["submit_ms"], 19)
         for group in [[frame(0, 99), frame(1, 125)], [frame(1, 102)]]:
             with self.assertRaises(ValueError):
-                tap("jvm", group, 100 * NS)
+                quiet_response("jvm", group, 100 * NS)
 
     def test_drags_exclude_gaps_between_touches_and_end_boundaries(self):
         frames = [frame(i, t) for i, t in enumerate([10, 35, 61, 850, 1010, 1034, 1850])]
@@ -177,6 +269,29 @@ class TraceTest(unittest.TestCase):
         self.assertEqual(summary[-1]["median"], 11)
         self.assertEqual(summary[-1]["q1"], 8.75)
         self.assertEqual(summary[-1]["q3"], 21.5)
+
+    def test_pair_by_round_with_shuffled_positions(self):
+        rows = [
+            {
+                "case": "tap",
+                "round": i,
+                "app": app,
+                "response_ms": value,
+                "submit_ms": 1,
+                "queue_to_display_ms": value - 1,
+            }
+            for i, app, value in (
+                (1, "jvm", 11),
+                (1, "native", 9),
+                (3, "native", 18),
+                (3, "jvm", 22),
+                (2, "native", 40),
+                (2, "jvm", 6),
+            )
+        ]
+        comparisons = list(paired({"cases": ["tap"], "rounds": 3}, rows, "native", "jvm"))
+        # Deltas of -2, 34 and -4 have median -2. The difference of medians would be +7.
+        self.assertEqual(comparisons[-1], ("tap", "response_ms", -3, -2, 16, 2))
 
     def test_code_folding_and_padding(self):
         symbols = """100 10 t kfun:com.luckin.clone.App
