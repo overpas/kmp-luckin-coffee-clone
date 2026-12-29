@@ -51,7 +51,7 @@ def exercise(name, out, *, demo=False, regular=False, rotate=False):
         pid = shell(f"pidof {app.package}")
         time.sleep(1.5 if demo else 0.4)
         home = check("home", *HOME, "Happy New Year 2026!", "BLUE-MING NEW YEAR")
-        home.tap(LATTE)
+        home.tap(LATTE if home.has(LATTE) else "20% OFF")
         check("product", LATTE, "Quantity", "Add to Cart • $6.80")
         shell("input keyevent BACK")
         home = check("dismissed", *HOME)

@@ -1,6 +1,7 @@
 """Small adb driver shared by the Luckin smoke tests and benchmark runner."""
 
 import json
+import os
 import re
 import subprocess
 import time
@@ -48,7 +49,8 @@ class App:
             result = shell(f"am instrument -w -r -e app {self.package} com.luckin.clone.probe/.Snapshot")
             match = re.search(r"^INSTRUMENTATION_RESULT: labels=(.*)$", result, re.MULTILINE)
             if match and "INSTRUMENTATION_CODE: -1" in result:
-                screen = Screen(json.loads(match[1]))
+                inset = NATIVE_TOP_INSET if self.renderer == "gl-worker" else 0
+                screen = Screen(json.loads(match[1]), inset)
                 if all(screen.has(label) for label in expected):
                     return screen
             if time.monotonic() > deadline:
@@ -63,8 +65,10 @@ APPS = {
     "local": App("com.luckin.clone.nativeapp.local.benchmark"),
 }
 LATTE = "Blue-ming Coconut Latte"
-HOME = ("Home", "Menu", "Order", "Account", "Recommend for You", LATTE)
+# On smaller viewports the product title is below the fold, but its badge is visible.
+HOME = ("Home", "Menu", "Order", "Account", "Recommend for You", "20% OFF")
 MENU = ("Pasir Ris Mall", "Luckin Day", "Coconut Series", LATTE)
+NATIVE_TOP_INSET = int(os.environ.get("LUCKIN_NATIVE_TOP_INSET", "0"))
 
 
 def adb(*args, data=None):
@@ -96,8 +100,9 @@ def animations(enable):
 
 
 class Screen:
-    def __init__(self, nodes):
+    def __init__(self, nodes, top_inset=0):
         self.nodes = nodes
+        self.top_inset = top_inset
 
     def find(self, label):
         # Compose may merge all the text in a clickable card into one virtual node.
@@ -120,8 +125,15 @@ class Screen:
         left, top, right, bottom = self.find(label)
         return (left + right) // 2, (top + bottom) // 2
 
+    def portrait_hitbox(self, label):
+        # On the Pixel 5 the Native accessibility host adds the cutout height
+        # to screen Y twice. Correct taps only. Keep raw scroll anchors intact.
+        left, top, right, bottom = self.find(label)
+        return left, top - self.top_inset, right, bottom - self.top_inset
+
     def tap(self, label):
-        x, y = self.center(label)
+        left, top, right, bottom = self.portrait_hitbox(label)
+        x, y = (left + right) // 2, (top + bottom) // 2
         shell(f"input tap {x} {y}")
 
 

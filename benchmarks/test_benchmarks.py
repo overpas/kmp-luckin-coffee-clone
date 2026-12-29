@@ -6,9 +6,19 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from apks import sizes
-from compare import FIRST_PAGE, SECOND_PAGE, launch_metrics, schedule, tap_point, validate_motion
+from compare import FIRST_PAGE, SECOND_PAGE, conditions, launch_metrics, schedule, tap_point, validate_motion
 from device import APPS, App, Screen, animations, swipe
-from frames import NS, check_period, drag_stats, input_windows, quiet_response, renderer, skiko_stages
+from frames import (
+    NS,
+    check_cadence,
+    check_period,
+    dispatch_windows,
+    drag_stats,
+    input_windows,
+    quiet_response,
+    renderer,
+    skiko_stages,
+)
 from memory import parse_memory
 from report import check_row, check_stages, paired, summarize
 
@@ -28,6 +38,29 @@ def frame(index, at, worker="RenderThread", **overrides):
 
 
 class DriverTest(unittest.TestCase):
+    @patch("compare.shell")
+    def test_monitor(self, shell):
+        state = "level: 73\n  temperature: 351\n  status: 2\nThermal Status: 0\nsaver: 0\nperiod: 11111111"
+        shell.return_value = state
+        self.assertEqual(
+            conditions(11111111),
+            {"thermal_status": 0, "battery_pct": 73, "battery_deci_c": 351, "battery_status": 2},
+        )
+        for before, after in (("saver: 0", "saver: 1"), ("Status: 0", "Status: 3"), ("11111111", "16666666")):
+            shell.return_value = state.replace(before, after)
+            with self.assertRaises(RuntimeError):
+                conditions(11111111)
+
+    @patch("device.shell")
+    @patch.dict("os.environ", {"LUCKIN_ORDER_Y": "2213"})
+    def test_pixel_tap(self, shell):
+        screen = Screen([["Order", 571, 2229, 709, 2388]], top_inset=136)
+        self.assertEqual(screen.portrait_hitbox("Order"), (571, 2093, 709, 2252))
+        self.assertEqual(screen.find("Order"), [571, 2229, 709, 2388])
+        screen.tap("Order")
+        shell.assert_called_once_with("input tap 640 2172")
+        self.assertEqual(tap_point((1080, 2340)), (640, 2213))
+
     def test_refresh_period_tolerance(self):
         check_period(16666666, 16666665, 16666666)
         check_period(16666666, 16665666, 16667666)
@@ -136,6 +169,43 @@ class DriverTest(unittest.TestCase):
 
 
 class TraceTest(unittest.TestCase):
+    def test_display_cadence_between_mode_changes(self):
+        period = 11111111
+        stamps = [i * (period + 24000) for i in range(25)]
+        check_cadence(period, stamps + [t + 3_000_000_000 for t in stamps])
+        for bad in ([], stamps[:9], [int(i * 1.5 * period) for i in range(20)]):
+            with self.assertRaises(ValueError):
+                check_cadence(period, bad)
+        with self.assertRaises(ValueError):
+            check_cadence(period, stamps + [stamps[-1] + i * 16666666 for i in range(1, 16)])
+
+    def test_android_14_dispatch(self):
+        times = [t * NS for t in (1, 12, 401, 800, 852, 2250, 2288, 2700, 3010, 3100)]
+        windows, moves = dispatch_windows(times, 2)
+        self.assertEqual(windows, [(times[0], times[4]), (times[5], times[-1])])
+        self.assertEqual(moves, times[1:4] + times[6:-1])
+        self.assertEqual(dispatch_windows(times[:2], 1), ([(times[0], times[1])], []))
+        for events in ([], times[:5], times[:6], times + [times[-1]], times + [5000 * NS]):
+            with self.assertRaises(ValueError):
+                dispatch_windows(events, 2)
+        for sent in (0, 2):
+            rows = [SimpleNamespace(ts=t, sent=sent) for t in times]
+            tp = SimpleNamespace(query=lambda q, rows=rows: [] if "publishMotionEvent" in q else rows)
+            with self.assertRaises(ValueError):
+                input_windows(tp, "pkg", 2)
+
+    def test_android_14_touch_state_cross_check(self):
+        def dispatch(state):
+            events = [SimpleNamespace(ts=t * NS, sent=1) for t in (10, 15)]
+            states = [SimpleNamespace(ts=t * NS, value=v) for t, v in state]
+            results = iter([[], events, states])
+            return input_windows(SimpleNamespace(query=lambda _: next(results)), "app", 1)
+
+        self.assertEqual(dispatch([(12, 1), (215, 0)]), ([(10 * NS, 15 * NS)], []))
+        for bad in ([], [(120, 1), (215, 0)], [(12, 1), (14, 0)], [(11, 0), (215, 1)]):
+            with self.assertRaises(ValueError):
+                dispatch(bad)
+
     @patch("frames.cpu", return_value={"render": 2 * NS})
     def test_skiko_sections_belong_to_first_render_worker(self, cpu):
         first = frame(1, 60, "GL", utid=20)

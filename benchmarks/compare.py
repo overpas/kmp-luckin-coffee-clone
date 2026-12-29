@@ -5,6 +5,7 @@ import hashlib
 import itertools
 import json
 import math
+import os
 import random
 import re
 import subprocess
@@ -14,7 +15,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from capture import record
-from device import APPS, HOME, LATTE, MENU, animations, apk, display_size, shell, swipe
+from device import APPS, HOME, LATTE, MENU, NATIVE_TOP_INSET, animations, apk, display_size, shell, swipe
 from frames import DEFAULT_SCENARIOS, DRAG_COUNT, DRAGS, SCENARIOS, STARTS, analyze, one
 from smoke import landscape
 
@@ -40,7 +41,7 @@ def schedule(apps, cases, rounds, seed):
 def tap_point(size):
     # The JVM exposes the tab label. Native exposes the whole tab including its icon.
     # Use the same pixel inside both hit targets.
-    return round(640 * size[0] / 1080), round(2280 * size[1] / 2400)
+    return round(640 * size[0] / 1080), int(os.environ.get("LUCKIN_ORDER_Y", round(2280 * size[1] / 2400)))
 
 
 def metadata(args):
@@ -61,8 +62,12 @@ def metadata(args):
         raise ValueError("Rotate to portrait first")
     if "account" in args.cases:
         info["account_landscape_px"] = size[::-1]
+    if NATIVE_TOP_INSET:
+        info["native_portrait_inset_px"] = NATIVE_TOP_INSET
     if getattr(args, "trace_app", False):
         info["trace_app"] = True
+    if getattr(args, "monitor", False):
+        info["monitor"] = True
     revision = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent, text=True
     ).strip()
@@ -218,7 +223,7 @@ def interaction(app, case, trace, size):
             markers = drags(app, case, trace, size)
     elif case == "tap":
         x, y = tap_point(size)
-        left, top, right, bottom = app.screen("Guest User", "Order").find("Order")
+        left, top, right, bottom = app.screen("Guest User", "Order").portrait_hitbox("Order")
         if not (left <= x < right and top <= y < bottom):
             raise ValueError(f"Calibrate the shared Order tap point for this display: {x}, {y}")
         with record(trace):
@@ -232,11 +237,36 @@ def interaction(app, case, trace, size):
     return markers
 
 
+def conditions(period):
+    state = shell(
+        "dumpsys battery | grep -E '^  (level|temperature|status):'; "
+        "dumpsys thermalservice | grep 'Thermal Status:'; "
+        "echo saver: $(settings get global low_power); "
+        "echo period: $(dumpsys SurfaceFlinger --latency | head -1)"
+    )
+
+    def value(label):
+        return int(one(re.findall(rf"^ *{label}: (\d+)$", state, re.MULTILINE), label))
+
+    if value("period") != period or value("saver") != 0:
+        raise RuntimeError("Refresh rate or battery saver changed")
+    result = {
+        "thermal_status": value("Thermal Status"),
+        "battery_pct": value("level"),
+        "battery_deci_c": value("temperature"),
+        "battery_status": value("status"),
+    }
+    if result["thermal_status"] >= 3:
+        raise RuntimeError(f"Severe thermal throttling. Allow the phone to cool: {result}")
+    return result
+
+
 def trial(task, trace, device):
     name, case = task["app"], task["case"]
     app = APPS[name]
     markers, metrics = [], {}
     app.stop()
+    state = conditions(device["period_ns"]) if device.get("monitor") else {}
     try:
         if case in STARTS:
             metrics = launch(app, case, trace, device.get("trace_app", False))
@@ -248,6 +278,7 @@ def trial(task, trace, device):
     details = [dict(**gesture, **marker) for gesture, marker in zip(gestures, markers, strict=True)]
     return dict(
         **task,
+        **state,
         trace_sha256=hashlib.sha256(trace.read_bytes()).hexdigest(),
         **metrics,
         **result,
@@ -319,6 +350,9 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--pilot", action="store_true", help="Allow a partial block for a trial run")
     parser.add_argument("--animations", action="store_true", help="Temporarily set animator scale to 1")
+    parser.add_argument(
+        "--monitor", action="store_true", help="Check refresh, thermal and battery state before each trial"
+    )
     parser.add_argument(
         "--trace-app", action="store_true", help="Enable additional app trace sections at launch"
     )

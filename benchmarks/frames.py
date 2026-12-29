@@ -25,6 +25,54 @@ def check_period(expected, low, high):
         raise ValueError(f"Expected refresh period {expected} ± 1000 ns, got {low}..{high}")
 
 
+def check_display(tp, period):
+    timing = one(
+        tp.query("""
+        SELECT min(c.value) AS low, max(c.value) AS high
+        FROM counter c JOIN counter_track t ON c.track_id = t.id
+        WHERE t.name GLOB 'VSP-period *' AND c.value > 0
+    """),
+        "display period",
+    )
+    if timing.low is not None:
+        check_period(period, timing.low, timing.high)
+        return
+    # Android 14 on redfin emits mode counters on transitions only. Check
+    # every recorded transition and independently verify the cadence of the
+    # *expected display* frames, including when a trace has no mode change.
+    changes = list(
+        tp.query("""
+        SELECT DISTINCT c.value AS period
+        FROM counter c JOIN counter_track t ON c.track_id = t.id
+        WHERE (t.name = 'VsyncPeriod' OR t.name GLOB 'VSP-setPeriod *'
+            OR t.name GLOB 'VSR-startPeriodTransition *') AND c.value > 0
+    """)
+    )
+    for change in changes:
+        check_period(period, change.period, change.period)
+    expected = [
+        r.ts
+        for r in tp.query("""
+        SELECT DISTINCT ts FROM expected_frame_timeline_slice
+        WHERE layer_name IS NULL ORDER BY ts
+    """)
+    ]
+    check_cadence(period, expected)
+
+
+def check_cadence(period, expected):
+    from itertools import pairwise
+
+    # Display timestamps on the Pixel 5 drift by tens of microseconds. A
+    # sleeping compositor also leaves gaps between runs of scheduled frames.
+    gaps = [b - a for a, b in pairwise(expected) if b - a < 1.75 * period]
+    if len(gaps) < 10 or abs(median(gaps) - period) > 0.03 * period:
+        raise ValueError(f"Cannot verify scheduled display cadence at {period} ns")
+    for i in range(0, len(gaps) - 9, 5):
+        if abs(median(gaps[i : i + 10]) - period) > 0.03 * period:
+            raise ValueError(f"Display cadence changed from {period} ns")
+
+
 def one(rows, what):
     rows = list(rows)
     if len(rows) != 1:
@@ -233,6 +281,60 @@ def startup(tp, app, case, frames, stages=None, trace_app=False):
     }
 
 
+def dispatch_windows(times, count):
+    # Android 14 does not name individual actions. Each scripted, single-
+    # pointer input is an isolated burst. Require a separate dispatch to
+    # this app for every motion and split only across the known idle gaps.
+    groups = []
+    for t in times:
+        if not groups or t - groups[-1][-1] > 500 * NS:
+            groups.append([])
+        if groups[-1] and t <= groups[-1][-1]:
+            raise ValueError("Non-increasing dispatch times")
+        groups[-1].append(t)
+    if len(groups) != count or any(len(group) < 2 for group in groups):
+        raise ValueError(f"Unexpected motion bursts: {[len(group) for group in groups]}")
+    windows = [(group[0], group[-1]) for group in groups]
+    moves = [t for group in groups for t in group[1:-1]]
+    return windows, moves
+
+
+def legacy_input_windows(tp, pkg, count):
+    # startDispatchCycleLocked is also used for finishing input. Only keep
+    # invocations inside InputDispatcher's initial motion dispatch.
+    events = list(
+        tp.query(f"""
+        WITH delivered AS (
+          SELECT a.id AS motion, s.ts
+          FROM slice s CROSS JOIN ancestor_slice(s.id) a
+          WHERE s.name GLOB 'startDispatchCycleLocked(inputChannel=* {pkg}/*'
+            AND a.name = 'dispatchMotionLocked'
+        )
+        SELECT s.id, COUNT(d.ts) AS sent, MIN(d.ts) AS ts
+        FROM slice s LEFT JOIN delivered d ON d.motion = s.id
+        WHERE s.name = 'dispatchMotionLocked'
+        GROUP BY s.id ORDER BY s.ts
+    """)
+    )
+    if not events or any(e.sent != 1 for e in events):
+        raise ValueError(f"Missing or ambiguous motion dispatch for {pkg}")
+    windows, moves = dispatch_windows([e.ts for e in events], count)
+    # Cross-check the edges against SurfaceFlinger's independent touch
+    # boost signal. Its delayed reset is never used as the UP timestamp.
+    states = list(
+        tp.query("""
+        SELECT c.ts, c.value FROM counter c JOIN counter_track t ON c.track_id = t.id
+        WHERE t.name = 'TouchState' ORDER BY c.ts
+    """)
+    )
+    if [s.value for s in states] != [1, 0] * count:
+        raise ValueError("TouchState does not match the scripted gestures")
+    for (begin, end), on, off in zip(windows, states[::2], states[1::2], strict=True):
+        if abs(on.ts - begin) > 50 * NS or not end <= off.ts < end + 500 * NS:
+            raise ValueError("TouchState and gesture dispatch disagree")
+    return windows, moves
+
+
 def input_windows(tp, pkg, count):
     events = list(
         tp.query(f"""
@@ -240,6 +342,8 @@ def input_windows(tp, pkg, count):
         WHERE name GLOB 'publishMotionEvent(* {pkg}/*' ORDER BY ts
     """)
     )
+    if not events:
+        return legacy_input_windows(tp, pkg, count)
     edges = [
         (e.ts, e.name.rsplit("action=", 1)[-1].rstrip(")"))
         for e in events
@@ -306,7 +410,7 @@ def drag_stats(windows, moves, frames):
     return active, gaps, details
 
 
-def scroll(tp, app, frames, windows, moves, *, quiet=False):
+def scroll(tp, app, frames, windows, moves, *, quiet=False, period=None):
     active, gaps, details = drag_stats(windows, moves, frames)
     if quiet:
         for begin, _ in windows:
@@ -342,6 +446,8 @@ def scroll(tp, app, frames, windows, moves, *, quiet=False):
         idle_frames=len(idle),
         idle_cpu_ms_per_s=ms(sum(idle_times.values())),
     )
+    if period:
+        row["gaps_over_1_5_periods"] = sum(2 * gap > 3 * period for gap in gaps)
     return row, details
 
 
@@ -359,15 +465,7 @@ def analyze(file, app, case, drag_count=DRAG_COUNT, period=None, stages=None, tr
         if loss:
             raise ValueError(f"Incomplete trace {file}: {loss}")
         if period:
-            timing = one(
-                tp.query("""
-                SELECT min(c.value) AS low, max(c.value) AS high
-                FROM counter c JOIN counter_track t ON c.track_id = t.id
-                WHERE t.name GLOB 'VSP-period *' AND c.value > 0
-            """),
-                "display period",
-            )
-            check_period(period, timing.low, timing.high)
+            check_display(tp, period)
         frames = display_frames(tp, pkg)
         if case in STARTS:
             return startup(tp, app, case, frames, stages, trace_app), []
@@ -379,4 +477,4 @@ def analyze(file, app, case, drag_count=DRAG_COUNT, period=None, stages=None, tr
         if case not in DRAGS:
             raise ValueError(case)
         windows, moves = input_windows(tp, pkg, drag_count)
-        return scroll(tp, app, frames, windows, moves, quiet=case == "account")
+        return scroll(tp, app, frames, windows, moves, quiet=case == "account", period=period)

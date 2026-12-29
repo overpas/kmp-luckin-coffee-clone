@@ -18,7 +18,8 @@ upgrade from a change in the Android Native libraries.
 ## Reproduce
 
 Use a dedicated, unlocked, portrait Android device with adb. The capture and SQL
-were tested on the 60 Hz, 1080 × 2400 Android 16 ARM64 emulator. The swipe positions,
+were tested on a 60 Hz, 1080 × 2400 Android 16 ARM64 emulator and a 90 Hz,
+1080 × 2340 Pixel 5 on Android 14. The swipe positions,
 tab hit areas, Perfetto events and SurfaceFlinger naming conventions depend on the device.
 Check these before interpreting a run on another configuration. Keep the screen awake
 and leave the device alone during collection. Use JDK 21 and Python 3.10 or later.
@@ -63,6 +64,43 @@ The separate [UI probe](probe/src/main/java/com/luckin/clone/probe/Snapshot.java
 reads visible text and bounds from the specified Luckin window. It lives outside the
 measured APKs. It avoids waiting for an endlessly animating UI to become idle.
 Neither a probe call nor screenshot capture runs inside a timed drag.
+
+### Pixel 5 over USB
+
+On the stock Android 14 Pixel 5 at 440 dpi with gesture navigation, the Native
+accessibility bounds were 136 pixels below the drawn controls in portrait.
+This matched the cutout height. The following calibration shifts just the
+driver's Native taps. It keeps raw scroll anchors and uses the same Order
+tap at (640, 2213) in both builds. Check the coordinates again if the
+display or system bars change.
+
+With Android Bridge, confirm the USB model with `android-bridge status` and
+use `android-bridge run --usb` for device commands, including APK installs.
+Run these commands after installing the benchmark packages and probe.
+
+```sh
+export LUCKIN_NATIVE_TOP_INSET=136 LUCKIN_ORDER_Y=2213
+android-bridge run --usb benchmarks/.venv/bin/python benchmarks/smoke.py --rotate --animations
+android-bridge run --usb benchmarks/.venv/bin/python benchmarks/compare.py \
+    --monitor --animations --rounds 6 --out benchmarks/runs/pixel-pair
+benchmarks/.venv/bin/python benchmarks/report.py benchmarks/runs/pixel-pair \
+    --traces benchmarks/runs/pixel-pair/traces --stages --pair native jvm
+unset LUCKIN_NATIVE_TOP_INSET LUCKIN_ORDER_Y
+```
+
+`--monitor` samples Android's thermal status, battery charge, battery status
+and battery temperature in tenths of a degree Celsius before each trial.
+It stops on a refresh change, battery saver or severe thermal throttling.
+Collect these measurements with the screen awake and the device untouched.
+
+Android 14 exposes the app's `startDispatchCycleLocked` within
+`dispatchMotionLocked` where Android 16 exposes `publishMotionEvent`
+with explicit action labels. On Android 14 the analyzer requires exactly
+one matching app dispatch per motion. In each isolated single-pointer
+gesture, the first and last dispatch mark DOWN and UP. The driver leaves
+over a second between gestures. The analyzer splits at 500 ms of silence
+and checks each burst against SurfaceFlinger's `TouchState` transitions.
+The delayed touch boost reset only serves as a consistency check.
 
 ### Optional controls
 
@@ -205,11 +243,15 @@ come from the end of the preceding drag.
   [The analyzer](frames.py) links the app’s BLAST frame number to the layer latch and
   SurfaceFlinger commit, then to a completed FrameTimeline display token. It checks
   HWUI RenderThread or non-main EGL worker submission and fixed refresh period.
-  The VSP-period estimate must stay within 1 µs of the device period throughout
-  the trace, allowing small variations in the estimate at a constant refresh rate.
-  The nearest-rank p95 uses gaps inside individual drags. The 25 ms threshold is a
-  pacing diagnostic at 60 Hz. A short window can straddle refresh boundaries, giving
-  a rate just above 60. A newly presented buffer may contain only an animation.
+  The VSP-period estimate must stay within 1 µs of the device period. Android
+  14 emits mode counters only on changes. For those traces the analyzer checks
+  each change and the expected display schedule. Its median interval must
+  match the device period within 3%, both overall and in rolling ten-interval
+  groups, excluding gaps of 1.75 periods or more during compositor idle time.
+  The nearest-rank p95 uses gaps inside individual drags. Recent runs count
+  gaps longer than 1.5 refresh periods in addition to the fixed 25 ms threshold.
+  A short window can straddle refresh boundaries, giving a measured rate
+  just above the display rate. A new buffer may contain only an animation.
 * CPU covers all scheduled app threads clipped to the input windows. This is CPU time
   summed across cores, excluding GPU and compositor work. The renderer is the thread
   that submits buffers. The idle sample is a one-second interval before the first drag

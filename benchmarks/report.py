@@ -109,6 +109,8 @@ def check_row(row, gestures, height):
             raise ValueError(f"Inconsistent {field} for {key(row)}")
     if int(row["frames"]) - len(gestures) != int(row["gaps"]):
         raise ValueError(f"Gap count includes time between gestures in {key(row)}")
+    if "gaps_over_1_5_periods" in row and not 0 <= int(row["gaps_over_1_5_periods"]) <= int(row["gaps"]):
+        raise ValueError(f"Invalid display gap count in {key(row)}")
     if abs(int(row["frames"]) * 1000 / float(row["active_ms"]) - float(row["fps"])) > 0.002:
         raise ValueError(f"Inconsistent display rate in {key(row)}")
     anchor = str if case == "pager" else int
@@ -127,6 +129,9 @@ def replay(file, row, gestures, period, stages=None, trace_app=False):
     metrics, details = analyze(
         file, row["app"], row["case"], period=period, stages=breakdown, trace_app=trace_app
     )
+    # Original 60 Hz results only saved the fixed 25 ms threshold.
+    if "gaps_over_1_5_periods" not in row:
+        metrics.pop("gaps_over_1_5_periods", None)
     for expected, actual in [(row, metrics), *zip(gestures, details, strict=True)]:
         for field, value in actual.items():
             if str(value) != expected[field]:
@@ -174,6 +179,11 @@ def validate(root, traces=None, *, stages=None):
         row, details = rows[key(task)], gestures[key(task)]
         size = device["account_landscape_px"] if row["case"] == "account" else device["display_px"]
         check_row(row, details, size[1])
+        if device.get("monitor"):
+            if not (0 <= int(row["thermal_status"]) < 3 and 0 <= int(row["battery_pct"]) <= 100):
+                raise ValueError(f"Invalid phone state for {key(row)}")
+            if row["case"] in DRAGS and "gaps_over_1_5_periods" not in row:
+                raise ValueError(f"Missing cadence metric for {key(row)}")
         if traces:
             file = traces / f"{index:03}-{row['case']}-{row['app']}.pftrace"
             replay(file, row, details, device["period_ns"], stages, device.get("trace_app", False))
