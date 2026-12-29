@@ -24,12 +24,21 @@ a regular Android activity on ART and in a Kotlin/Native shared library on `Nati
 - [Build the two Android apps and inspect the two host fixes](androidNative/README.md)
 - [Compare the screens and ARM64 APKs](benchmarks/results/arm64-api36/builds.md)
 - [Reproduce the interaction tests and Perfetto comparison](benchmarks/README.md)
+- [Read the Pixel 5 measurements on Android 14](benchmarks/results/pixel5-api34/README.md)
 - [Read the ARM64 Android 16 emulator results](benchmarks/results/arm64-api36/README.md)
 
-On this 60 Hz emulator, both builds kept the animated screens near 60 FPS. Native
-presented populated Home about 6 ms earlier on a cold launch and 56.5 ms later on
-warm activity recreation. It used 11–26% more app CPU per frame while scrolling
-the three animated screens. These figures are medians across 24 rounds per case.
+The same release APKs ran on both devices. These are median times to the first
+presented frame of populated Home across 24 rounds per scenario.
+
+| Device | Cold JVM | Cold Native | Warm JVM | Warm Native |
+|---|---:|---:|---:|---:|
+| Pixel 5, 90 Hz | 277.66 ms | 281.13 ms | 129.06 ms | 254.53 ms |
+| ARM64 emulator, 60 Hz | 188.18 ms | 182.15 ms | 82.94 ms | 139.44 ms |
+
+Warm launches recreate the activity in the same process. On the Pixel 5, both
+builds kept the animated screens near 90 FPS. Native used 9.6–17.6% more app
+CPU per frame during the scripted swipes. The [input measurements](benchmarks/results/pixel5-api34/interaction.md)
+also show how often Android delivered motion events to each host.
 
 Quick start for an ARM64 Android device with the SDK, NDK and JDK installed
 

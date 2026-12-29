@@ -1,0 +1,17 @@
+[
+  {
+    "trial": "609-tap-local",
+    "round": 9,
+    "position": 1,
+    "checker_output": "TouchState does not match the scripted gestures",
+    "rejected_trace_sha256": "919d343b4e9b3ead47d51de6d5cc8838319febdd0d859b0352b85b10b26a5bc0",
+    "rejected_touch_state": [
+      0
+    ],
+    "accepted_trace_sha256": "1386a69cfe934739170c005fa1004f73ba5075860fe9241a53478609a94fe114",
+    "accepted_touch_state": [
+      1,
+      0
+    ]
+  }
+]

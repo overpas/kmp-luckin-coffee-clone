@@ -1,6 +1,6 @@
 # Comparing Luckin Coffee on Android
 
-[Recorded results](results/arm64-api36/README.md) · [Android build](../androidNative/README.md)
+[Pixel 5 results](results/pixel5-api34/README.md) · [Emulator results](results/arm64-api36/README.md) · [Android build](../androidNative/README.md)
 
 The benchmark exercises the same catalog, animations, Navigation Compose graph and
 shopping controls on each host. Its launch, memory, frame and CPU measurements follow
@@ -219,7 +219,9 @@ The report and `--check` commands work offline.
 Pass `--stages` with `--traces` to the reporter to write `stages.csv` next to
 the startup results. This analysis uses Android's activity callbacks, the
 first buffer submission and the first display presentation. The duration
-of `activityDestroy` is part of the interval before `activityStart`.
+of `activityDestroy` is part of the interval before `activityStart`. New
+reports also include the nested `performDestroy` wall time and main-thread
+CPU time during `activityDestroy`.
 The four consecutive wall times and the three thread CPU times are each
 checked against their respective totals. Subsequent replays compare the saved
 stage measurements with every trace.

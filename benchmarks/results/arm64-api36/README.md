@@ -1,6 +1,6 @@
 # Luckin Coffee on an ARM64 Android 16 emulator
 
-29 December 2026 · [Build instructions](../../../androidNative/README.md) · [Reproduction](../../README.md) · [Screenshots and APKs](builds.md)
+29 December 2026 · [Same APKs on Pixel 5](../pixel5-api34/README.md) · [Build instructions](../../../androidNative/README.md) · [Reproduction](../../README.md) · [Screenshots and APKs](builds.md)
 
 **Native and JVM both kept the animated screens near 60 FPS.** The Native
 build used more app CPU per frame and more memory. It presented populated

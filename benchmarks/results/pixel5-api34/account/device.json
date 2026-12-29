@@ -1,0 +1,74 @@
+{
+  "ro.build.fingerprint": "google/redfin/redfin:14/UP1A.231105.001.B2/11260668:user/release-keys",
+  "ro.build.version.sdk": "34",
+  "ro.product.model": "Pixel 5",
+  "ro.soc.model": "SM7250",
+  "ro.product.cpu.abi": "arm64-v8a",
+  "ro.hardware.egl": "adreno",
+  "debug.hwui.renderer": "",
+  "account_landscape_px": [
+    2340,
+    1080
+  ],
+  "native_portrait_inset_px": 136,
+  "monitor": true,
+  "revision": "18791cb0dd44d8b4e5cd0ba3f892b4d576fa4c25",
+  "perfetto": "0.60.0",
+  "display_px": [
+    1080,
+    2340
+  ],
+  "density": "Physical density: 440",
+  "page_size": 4096,
+  "cpus": 8,
+  "period_ns": 11111111,
+  "graphics": "GLES: Qualcomm, Adreno (TM) 620, OpenGL ES 3.2 V@0490.0 (GIT@4783c89, I46ff5fc46f, 1606807783) (Date:11/30/20)",
+  "settings": {
+    "animator_duration_scale": "null",
+    "window_animation_scale": "1.0",
+    "transition_animation_scale": "1.0"
+  },
+  "art": "speed",
+  "apps": [
+    "legacy",
+    "jvm",
+    "native",
+    "local"
+  ],
+  "cases": [
+    "account"
+  ],
+  "rounds": 24,
+  "seed": 42,
+  "apks": {
+    "legacy": {
+      "package": "com.luckin.clone.legacy.benchmark",
+      "bytes": 1310574,
+      "sha256": "76caccb6bad9762ea4746d3b148949c54c37353dbe761e0b1f082bb4cc5b9d7b"
+    },
+    "jvm": {
+      "package": "com.luckin.clone.benchmark",
+      "bytes": 1415090,
+      "sha256": "1d10bb1987aaf0dc76ab5a5d61daa4b582fbcd071d771f0371d7ea6b67ca2010"
+    },
+    "native": {
+      "package": "com.luckin.clone.nativeapp.benchmark",
+      "bytes": 19482979,
+      "sha256": "a77af63c339923ed009172f773de32508fba4e0d0cb1954a8b97b19f8e8c0f9c"
+    },
+    "local": {
+      "package": "com.luckin.clone.nativeapp.local.benchmark",
+      "bytes": 19491551,
+      "sha256": "ce738d10aed477f64b4b55c384d627528bf3ca21f122586fd25df64d5b1dbf0c"
+    }
+  },
+  "probe": {
+    "package": "com.luckin.clone.probe",
+    "bytes": 944158,
+    "sha256": "7d454575f960f56d93b7900b7fa272683a67d78e03002eaac18bc04563b68824"
+  },
+  "swipes": {
+    "account": "input swipe 585 640 585 250 850"
+  },
+  "order_tap_px": null
+}
