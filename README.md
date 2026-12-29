@@ -22,8 +22,14 @@ on both Android hosts. The same shared Kotlin screens, navigation and mock catal
 a regular Android activity on ART and in a Kotlin/Native shared library on `NativeActivity`.
 
 - [Build the two Android apps and inspect the two host fixes](androidNative/README.md)
+- [Compare the screens and ARM64 APKs](benchmarks/results/arm64-api36/builds.md)
 - [Reproduce the interaction tests and Perfetto comparison](benchmarks/README.md)
 - [Read the ARM64 Android 16 emulator results](benchmarks/results/arm64-api36/README.md)
+
+On this 60 Hz emulator, both builds kept the animated screens near 60 FPS. Native
+presented populated Home about 6 ms earlier on a cold launch and 56.5 ms later on
+warm activity recreation. It used 11–26% more app CPU per frame while scrolling
+the three animated screens. These figures are medians across 24 rounds per case.
 
 Quick start for an ARM64 Android device with the SDK, NDK and JDK installed
 

@@ -1,7 +1,6 @@
 """Analyze delivered input, scheduled app CPU and completed display frames for either Android host."""
 
 import math
-from itertools import pairwise
 from statistics import median
 
 from device import APPS
@@ -271,6 +270,9 @@ def quiet_response(app, frames, start):
 
 
 def drag_stats(windows, moves, frames):
+    # Keep offline CSV validation usable with macOS's system Python 3.9.
+    from itertools import pairwise
+
     active, gaps, details = [], [], []
     for index, (begin, end) in enumerate(windows, 1):
         group = [f for f in frames if begin <= f.presented < end]

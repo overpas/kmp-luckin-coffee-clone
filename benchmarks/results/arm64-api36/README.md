@@ -16,6 +16,7 @@ Android recreated the activity in the same process.
 | Menu scroll, app CPU (ms/frame) | 4.43 | 5.35 | 5.28 | 4.56 |
 | Horizontal pager, app CPU (ms/frame) | 4.52 | 5.68 | 5.79 | 4.65 |
 | Tap Order, DOWN to first presentation (ms) | 30.47 | 40.34 | 35.74 | 35.55 |
+| Drag Account from rest, DOWN to first presentation (ms) | 85.49 | 86.54 | 87.30 | 86.22 |
 | ARM64 benchmark APK (MiB) | 1.35 | 18.58 | 18.59 | 1.25 |
 
 ![Across 24 launches per row, cold presentation times overlap. Warm JVM launches mostly finish earlier, with a smaller group near the Native times.](startup.svg)
@@ -24,8 +25,8 @@ Android recreated the activity in the same process.
   populated first frame, the launch timeline, CPU by thread, Skiko trace
   sections and Android's memory categories.
 - [Scrolling and response](interaction.md) covers 1,152 drags on animated
-  screens, 96 taps and the difference between an in-flight
-  buffer and a new submission.
+  screens, 384 drags from rest, 96 taps and the difference between an
+  in-flight buffer and a new submission.
 - [Build and UI checks](builds.md) includes visual comparisons, release sizes,
   a repeated fling regression test and a process-death test. The public Native
   build needs two small host fixes for this app.
@@ -68,17 +69,20 @@ the preceding 122 trials were verified, and the missing Legacy launch was
 repeated in the same slot. Every accepted primary trace passed replay with
 the same tolerance. No completed timing was dropped as an outlier.
 
-The same APKs were used in two follow-up checks with the
+The same APKs were used in three follow-up checks with the
 [extended runner](https://github.com/overpas/kmp-luckin-coffee-clone/commit/87f596b6c7cf281ece3595da9e27f19e66ec98b8).
-All [48 instrumented Native launches](profile/stages.csv) passed replay.
-All [24 memory samples](memory/memory.csv) were checked against the original
-Android memory dumps.
+All [48 instrumented Native launches](profile/stages.csv) and [96 quiet drag
+trials](account/scroll.csv) passed replay. Together with the primary run this
+accounts for 816 distinct traces. All [24 memory samples](memory/memory.csv)
+were checked against the original Android memory dumps.
 
-From the project root these checks run without a connected device.
+From the project root these checks run offline with Python 3.9 or later.
+Recording and replaying traces require the [benchmark environment](../../README.md#reproduce).
 
 ```sh
 result=benchmarks/results/arm64-api36
 python3 benchmarks/report.py "$result" --pair native jvm
+python3 benchmarks/report.py "$result/account" --pair local native
 python3 benchmarks/report.py "$result/profile"
 python3 benchmarks/memory.py --check "$result/memory"
 ```

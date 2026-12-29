@@ -62,10 +62,10 @@ def validate(directory, dumps=None):
     rows = read(directory / "memory.csv")
     if list(map(key, tasks)) != list(map(key, rows)):
         raise ValueError("Unexpected memory trial order")
-    for task, row in zip(tasks, rows, strict=True):
+    for row in rows:
         check_totals(row)
         if dumps:
-            file = dumps / f"{task['round']:02}-{task['app']}.txt"
+            file = dumps / f"{int(row['round']):02}-{row['app']}.txt"
             if any(int(row[k]) != v for k, v in parse_memory(file.read_text()).items()):
                 raise ValueError(f"Memory values differ from {file}")
     print(f"Validated {len(rows)} memory snapshots.")

@@ -88,6 +88,14 @@ They modify files copyright 2026 The Android Open Source Project, under the
 fixes, pass `-PprebuiltUi=true` to use its KLIB directly. Doing this with the unmodified
 alpha is useful for reproducing the failures and bypasses both fixes.
 
+The [regression results](../benchmarks/results/arm64-api36/builds.md#host-regressions)
+include the measured scroll displacement on each build. To check whether both
+patches still apply to a sibling source checkout without changing any files, run
+
+```sh
+git -C ../compose-multiplatform-core apply --check "$PWD"/androidNative/ui/*.patch
+```
+
 ## Testing a local framework revision
 
 The optional overlay uses the pinned release for all other dependencies. Point it at

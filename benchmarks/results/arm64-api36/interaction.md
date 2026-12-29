@@ -87,8 +87,8 @@ paging was checked by the title of the newly visible banner in each direction.
 The first presentation after DOWN was already being submitted **before DOWN
 in 1,144 of 1,152 drags**. A typical 7–9 ms wait for that presentation includes
 an animation already in flight. Requiring a fresh submission helps, but
-another animation can still produce the next buffer. A tap on a settled
-Account screen makes the timing easier to interpret.
+another animation can still produce the next buffer. Two checks on a settled
+Account screen make the timing easier to interpret.
 
 ### Tap from Account to Order
 
@@ -112,6 +112,37 @@ with Local earlier in 16 rounds and a median change of −2.09 ms (Q1–Q3
 
 This measures the first app presentation, which can include press feedback.
 It excludes hardware input latency and does not time the end of the tab transition.
+
+### Drag from rest
+
+In a separate [landscape run](account/device.json) each app started on the
+settled Account screen, which has a longer scroll range in landscape.
+The runner dragged on the plain blue header to the left of the login button,
+moving 390 px over 850 ms. The test followed the button's vertical position.
+It moved 384–402 px from the reference position and returned within 13 px.
+
+All [384 gestures](account/gestures.csv) began without a presentation in
+the preceding 100 ms or an in-flight first frame. Each of the [96 trials](account/scroll.csv)
+also had zero app presentations in the one-second idle sample. The response
+column shows the median and quartiles of 24 trial medians per build.
+
+| Build | DOWN to display ms (Q1–Q3) | FPS | P95 gap ms | Gaps over 25 ms | CPU ms/frame |
+|---|---:|---:|---:|---:|---:|
+| JVM | 85.49 (81.60–88.78) | 53.99 | 19.63 | 10/4,356 (0.23%) | 5.59 |
+| Native | 86.54 (84.44–89.02) | 54.06 | 19.74 | 57/4,342 (1.31%) | 6.09 |
+| Local | 87.30 (83.10–89.99) | 54.22 | 20.16 | 43/4,345 (0.99%) | 6.00 |
+| Legacy | 86.22 (82.80–87.66) | 53.96 | 19.73 | 15/4,350 (0.34%) | 5.61 |
+
+The [response distributions](account/summary.csv) overlap. The median paired
+Native minus JVM difference was +3.40 ms (Q1–Q3 −1.00 to +6.97 ms). There
+was no consistent improvement from the local libraries on this drag. Local
+was earlier than public Native in 13 of 24 rounds. Native had more long gaps
+than JVM and used 8.8% more CPU per presented frame.
+
+DOWN to presentation includes the time spent moving far enough to begin
+scrolling. The frame rate counts the entire input interval, including that
+initial wait. It cannot be compared directly with the already animating
+portrait screens. Screen orientation, gesture speed and content also differ.
 
 ### Input spacing on the animated screens
 
