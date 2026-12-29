@@ -3,11 +3,21 @@
 import itertools
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 from apks import sizes
-from compare import FIRST_PAGE, SECOND_PAGE, conditions, launch_metrics, schedule, tap_point, validate_motion
-from device import APPS, App, Screen, animations, swipe
+from compare import (
+    FIRST_PAGE,
+    SECOND_PAGE,
+    conditions,
+    launch_metrics,
+    sample_launch,
+    schedule,
+    tap_point,
+    validate_motion,
+)
+from device import APPS, App, Screen, animations, move_count, paced_swipe, swipe
+from dispatch import check_entry, intervals
 from frames import (
     NS,
     check_cadence,
@@ -38,6 +48,42 @@ def frame(index, at, worker="RenderThread", **overrides):
 
 
 class DriverTest(unittest.TestCase):
+    @patch("compare.time.sleep")
+    @patch("compare.shell")
+    def test_warm_memory_uses_original_process(self, shell, sleep):
+        app = Mock(package="com.luckin.clone.benchmark")
+        app.launch.return_value = 115
+        shell.side_effect = ["123", "", "50.0", "dump", "123"]
+        self.assertEqual(sample_launch(app, "warm"), (115, 50.0, "dump"))
+        self.assertEqual(app.launch.call_args_list, [call(), call(warm=True, demo=False)])
+        self.assertEqual(sleep.call_args_list, [call(1), call(3)])
+        self.assertEqual(shell.call_args_list[-2], call("dumpsys meminfo com.luckin.clone.benchmark"))
+        shell.side_effect = ["123", "", "50.0", "dump", "456"]
+        with self.assertRaisesRegex(RuntimeError, "lost"):
+            sample_launch(app, "warm")
+
+    @patch("device.shell")
+    def test_paced_input(self, shell):
+        self.assertEqual([move_count(hz) for hz in (60, 90, 120)], [50, 76, 101])
+        shell.return_value = "INSTRUMENTATION_RESULT: moves=76\nINSTRUMENTATION_CODE: -1"
+        command = swipe("pager", (1080, 2340))
+        paced_swipe(APPS["native"], command, 90)
+        self.assertIn("com.luckin.clone.nativeapp.benchmark/", shell.call_args.args[0])
+        self.assertIn("-e path '925 419 155 419 850'", shell.call_args.args[0])
+        for response in (
+            "Benchmark lost focus",
+            "INSTRUMENTATION_RESULT: moves=75\nINSTRUMENTATION_CODE: -1",
+        ):
+            shell.return_value = response
+            with self.assertRaises(RuntimeError):
+                paced_swipe(APPS["native"], command, 90)
+        shell.reset_mock()
+        with self.assertRaises(ValueError):
+            paced_swipe(App("com.luckin.clone"), command, 90)
+        with self.assertRaises(ValueError):
+            paced_swipe(APPS["native"], command + "; echo", 90)
+        shell.assert_not_called()
+
     @patch("compare.shell")
     def test_monitor(self, shell):
         state = "level: 73\n  temperature: 351\n  status: 2\nThermal Status: 0\nsaver: 0\nperiod: 11111111"
@@ -169,6 +215,32 @@ class DriverTest(unittest.TestCase):
 
 
 class TraceTest(unittest.TestCase):
+    def test_queue_time_only_between_adjacent_moves(self):
+        # DOWN, three MOVEs, UP. Exclude both edge intervals.
+        times = [10, 20, 30, 50, 80]
+        changes = [
+            SimpleNamespace(ts=(t + delta) * NS, value=value)
+            for t in times
+            for delta, value in ((1, 1), (8, 0))
+        ]
+        windows = [(10 * NS, 80 * NS)]
+        moves = [t * NS for t in times[1:-1]]
+        (entry,) = intervals(windows, moves, changes)
+        gesture = {"gesture": "1", "moves": "3", "median_move_ms": "15.0"}
+        check_entry(entry, gesture)
+        self.assertEqual(entry["mean_wait_ms"], 7)
+        self.assertEqual(entry["mean_before_ms"], 1)
+        self.assertEqual(entry["mean_after_ms"], 7)
+        for bad in ({"moves": 2}, {"p95_wait_ms": 6}, {"mean_after_ms": 0}):
+            with self.assertRaises(ValueError):
+                check_entry({**entry, **bad}, gesture)
+        for counters in (changes[:-1], changes[::-1]):
+            with self.assertRaises(ValueError):
+                list(intervals(windows, moves, counters))
+        changes[3].ts = 31 * NS
+        with self.assertRaises(ValueError):
+            list(intervals(windows, moves, changes))
+
     def test_display_cadence_between_mode_changes(self):
         period = 11111111
         stamps = [i * (period + 24000) for i in range(25)]
@@ -241,6 +313,8 @@ class TraceTest(unittest.TestCase):
             **common,
             before_start_ms=28,
             destroy_within_before_start_ms=20,
+            perform_destroy_ms=17,
+            destroy_main_cpu_ms=12,
             start_through_resume_ms=6,
             resume_to_submit_ms=86,
             submit_to_present_ms=6.5,
@@ -252,6 +326,8 @@ class TraceTest(unittest.TestCase):
         for change in (
             {"render_cpu_ms": 30},
             {"destroy_within_before_start_ms": 29},
+            {"perform_destroy_ms": 21},
+            {"destroy_main_cpu_ms": 25},
             {"resume_to_submit_ms": 80},
             {"trace_sha256": "other"},
         ):

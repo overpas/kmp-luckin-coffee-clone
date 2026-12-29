@@ -169,7 +169,8 @@ def launch_stages(tp, pkg, launch, first, totals):
         JOIN thread t USING (utid) JOIN process p USING (upid)
         WHERE p.name = '{pkg}' AND t.tid = p.pid
           AND s.ts BETWEEN {launch.ts} AND {first.presented}
-          AND s.name IN ('activityDestroy', 'activityStart', 'activityResume')
+          AND (s.name IN ('activityDestroy', 'activityStart', 'activityResume')
+               OR s.name GLOB 'performDestroy:*')
           AND s.dur >= 0
     """)
     )
@@ -181,15 +182,23 @@ def launch_stages(tp, pkg, launch, first, totals):
     end = resume.ts + resume.dur
     if not launch.ts <= start.ts <= resume.ts <= end <= first.submitted:
         raise ValueError("Unexpected startup callback order")
-    destroyed = 0
+    destroyed = destroy_cpu = perform = 0
     if launch.startup_type == "warm":
         previous = callback("activityDestroy")
         if previous.ts + previous.dur > start.ts:
             raise ValueError("Overlapping activity destruction and start")
         destroyed = previous.dur
+        inner = one((s for s in callbacks if s.name.startswith("performDestroy:")), "performDestroy")
+        if not previous.ts <= inner.ts <= inner.ts + inner.dur <= previous.ts + destroyed:
+            raise ValueError("performDestroy is outside activityDestroy")
+        perform = inner.dur
+        times = cpu(tp, pkg, [first], [(previous.ts, previous.ts + destroyed)], require_render=False)
+        destroy_cpu = times["main"]
     return {
         "before_start_ms": ms(start.ts - launch.ts),
         "destroy_within_before_start_ms": ms(destroyed),
+        "perform_destroy_ms": ms(perform),
+        "destroy_main_cpu_ms": ms(destroy_cpu),
         "start_through_resume_ms": ms(end - start.ts),
         "resume_to_submit_ms": ms(first.submitted - end),
         "submit_to_present_ms": ms(first.presented - first.submitted),

@@ -175,3 +175,25 @@ def swipe(case, size, reverse=False, duration=850):
     if case == "account":
         sx, sy = sy, sx
     return f"input swipe {round(x * sx)} {round(y * sy)} {round(end_x * sx)} {round(end_y * sy)} {duration}"
+
+
+def move_count(hz):
+    # Each interval strictly inside the 850 ms gesture contributes one MOVE.
+    return (850 * hz - 1) // 1000
+
+
+def paced_swipe(app, command, hz):
+    """Deliver the same path without waiting for the app to finish each MOVE."""
+    if app not in APPS.values() or not 30 <= hz <= 120:
+        raise ValueError("Expected a benchmark package and 30 to 120 Hz input")
+    path = command.removeprefix("input swipe ")
+    if not re.fullmatch(r"(?:[0-9]+ ){4}850", path):
+        raise ValueError(f"Unexpected drag command: {command}")
+    output = shell(
+        f"if dumpsys window | grep -F mCurrentFocus= | grep -qF ' {app.package}/'; then "
+        f"am instrument -w -r -e hz {hz} -e path '{path}' com.luckin.clone.probe/.PacedSwipe; "
+        "else echo 'Benchmark lost focus'; fi"
+    )
+    expected = f"INSTRUMENTATION_RESULT: moves={move_count(hz)}"
+    if expected not in output.splitlines() or "INSTRUMENTATION_CODE: -1" not in output:
+        raise RuntimeError(f"Could not inject a paced drag: {output}")

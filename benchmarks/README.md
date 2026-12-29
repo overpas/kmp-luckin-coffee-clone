@@ -102,6 +102,49 @@ over a second between gestures. The analyzer splits at 500 ms of silence
 and checks each burst against SurfaceFlinger's `TouchState` transitions.
 The delayed touch boost reset only serves as a consistency check.
 
+For Android 14 drags, run a second analysis on the same traces to measure
+the spacing of injected motion events.
+
+```sh
+benchmarks/.venv/bin/python benchmarks/dispatch.py benchmarks/runs/pixel-pair \
+    --traces benchmarks/runs/pixel-pair/traces
+```
+
+On the [Pixel 5 system build](https://source.android.com/docs/setup/reference/build-numbers),
+the shell [swipe loop](https://android.googlesource.com/platform/frameworks/base/+/android-14.0.0_r28/services/core/java/com/android/server/input/InputShellCommand.java#398)
+[waits for each injection to finish](https://android.googlesource.com/platform/frameworks/base/+/android-14.0.0_r28/services/core/java/com/android/server/input/InputShellCommand.java#182).
+That means two swipes with the same coordinates and duration can deliver
+different numbers of MOVE events. [InputDispatcher](https://android.googlesource.com/platform/frameworks/native/+/android-14.0.0_r28/services/inputflinger/dispatcher/InputDispatcher.cpp#6527)
+tracks the number of outstanding events for each window with a `wq:` counter.
+`dispatch.py` checks that the target queue goes from empty to one and back
+to empty for each event before the next dispatch. For each pair of adjacent
+MOVEs in the same drag it splits the interval into time before queue entry,
+time in the queue, and time after removal. The queue interval includes
+scheduling and acknowledgment. It does not measure app CPU or presentation.
+The script writes per-drag means and percentiles to `dispatch.csv`. Run
+without `--traces` to validate the table against the saved gestures.
+
+### Match the MOVE count
+
+On API 31 or later, `--input-hz 90` uses the probe to issue 76 MOVE events
+for each 850 ms drag. It schedules the events against the uptime clock at
+nominal 90 Hz and sends them [asynchronously](https://developer.android.com/reference/android/app/UiAutomation#injectInputEvent(android.view.InputEvent,boolean)).
+The test checks the foreground window and uses the same endpoints as the
+shell command. Each trace must contain the requested number of dispatches.
+Scheduling jitter and app-side batching are still possible.
+
+The [probe](probe/src/main/java/com/luckin/clone/probe/PacedSwipe.java)
+connects without enabling accessibility during injection. Normal snapshots
+continue to check each settled screen. Warm-up drags use the original shell
+command. Run this control separately with the same app APKs and a probe
+built from this revision. `dispatch.py` is for synchronous injection only.
+
+```sh
+python benchmarks/compare.py --cases home menu pager --input-hz 90 \
+    --monitor --rounds 6 --out benchmarks/runs/paced
+python benchmarks/report.py benchmarks/runs/paced --traces benchmarks/runs/paced/traces
+```
+
 ### Optional controls
 
 The [builder](build.py) extracts upstream commit
@@ -150,7 +193,8 @@ setting after each trial. Recheck the coordinates on a different display. As wit
 the primary run, use `--apps legacy jvm native local --rounds 24` for all four builds.
 
 The separate [memory test](memory.py) repeats controlled cold launches of the
-matched JVM and Native apps without tracing. It captures `dumpsys meminfo` once
+matched JVM and Native apps without tracing. Pass `--warm` in a separate run
+to recreate Home and check that the process survives. It captures `dumpsys meminfo` once
 per launch at the same three-second delay. The seven App Summary categories add
 up to total PSS. The `code_*_kib` columns give private clean plus private dirty
 pages for six types of mappings and the remaining Code total. The `Other mmap` and `Unknown`
@@ -162,9 +206,12 @@ python benchmarks/compare.py --cases account --animations --rounds 6 --out bench
 python benchmarks/report.py benchmarks/runs/account --traces benchmarks/runs/account/traces
 python benchmarks/memory.py --rounds 12 --animations --out benchmarks/runs/memory
 python benchmarks/memory.py --check benchmarks/runs/memory --dumps benchmarks/runs/memory
+python benchmarks/memory.py --warm --rounds 12 --animations --out benchmarks/runs/memory-warm
+python benchmarks/memory.py --check benchmarks/runs/memory-warm --dumps benchmarks/runs/memory-warm
 ```
 
-In Android Bridge, prefix the two device runs with `android-bridge run`.
+In Android Bridge, prefix device runs with `android-bridge run` for the emulator
+or `android-bridge run --usb` for an attached phone.
 The report and `--check` commands work offline.
 
 ### Investigate startup

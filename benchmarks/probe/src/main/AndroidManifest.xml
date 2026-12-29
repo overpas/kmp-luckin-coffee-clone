@@ -3,4 +3,7 @@
     <instrumentation
         android:name=".Snapshot"
         android:targetPackage="com.luckin.clone.probe" />
+    <instrumentation
+        android:name=".PacedSwipe"
+        android:targetPackage="com.luckin.clone.probe" />
 </manifest>

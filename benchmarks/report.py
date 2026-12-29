@@ -11,7 +11,7 @@ from pathlib import Path
 from statistics import median, quantiles
 
 from compare import schedule, validate_motion
-from device import APPS
+from device import APPS, move_count
 from frames import DRAG_COUNT, DRAGS, STARTS, analyze
 
 IDS = ("case", "round", "position", "app")
@@ -156,8 +156,21 @@ def check_stages(rows, stages):
                 raise ValueError(f"Inconsistent stage total for {key(stage)} {target}")
         if not 0 <= float(stage["destroy_within_before_start_ms"]) <= float(stage["before_start_ms"]):
             raise ValueError(f"Invalid destruction interval for {key(stage)}")
+        if "destroy_main_cpu_ms" in stage:
+            destroy = float(stage["destroy_within_before_start_ms"])
+            if not 0 <= float(stage["destroy_main_cpu_ms"]) <= min(destroy, float(stage["main_cpu_ms"])):
+                raise ValueError(f"Invalid main-thread destruction CPU for {key(stage)}")
+            if not 0 <= float(stage["perform_destroy_ms"]) <= destroy:
+                raise ValueError(f"Invalid performDestroy duration for {key(stage)}")
         if stage.get("submit_ms") and not 0 < float(stage["submit_cpu_ms"]) <= float(stage["submit_ms"]):
             raise ValueError(f"Inconsistent Skiko submit time for {key(stage)}")
+
+
+def check_conditions(row):
+    if not (0 <= int(row["thermal_status"]) < 3 and 0 <= int(row["battery_pct"]) <= 100):
+        raise ValueError(f"Invalid phone state for {key(row)}")
+    if not (1 <= int(row["battery_status"]) <= 5 and math.isfinite(float(row["battery_deci_c"]))):
+        raise ValueError(f"Invalid battery state for {key(row)}")
 
 
 def validate(root, traces=None, *, stages=None):
@@ -179,9 +192,10 @@ def validate(root, traces=None, *, stages=None):
         row, details = rows[key(task)], gestures[key(task)]
         size = device["account_landscape_px"] if row["case"] == "account" else device["display_px"]
         check_row(row, details, size[1])
+        if "input_hz" in device and any(int(g["moves"]) != move_count(device["input_hz"]) for g in details):
+            raise ValueError(f"Incorrect paced MOVE count for {key(row)}")
         if device.get("monitor"):
-            if not (0 <= int(row["thermal_status"]) < 3 and 0 <= int(row["battery_pct"]) <= 100):
-                raise ValueError(f"Invalid phone state for {key(row)}")
+            check_conditions(row)
             if row["case"] in DRAGS and "gaps_over_1_5_periods" not in row:
                 raise ValueError(f"Missing cadence metric for {key(row)}")
         if traces:
@@ -192,8 +206,15 @@ def validate(root, traces=None, *, stages=None):
     if (root / "stages.csv").is_file():
         saved = read(root / "stages.csv")
         check_stages(rows.values(), saved)
-        if stages is not None and saved != [{k: str(v) for k, v in r.items()} for r in stages]:
-            raise ValueError("Saved stages differ from replay")
+        if stages is not None:
+            # The original emulator report predates the nested destruction measurements.
+            omit = (
+                {"perform_destroy_ms", "destroy_main_cpu_ms"}
+                if saved and "destroy_main_cpu_ms" not in saved[0]
+                else set()
+            )
+            if saved != [{k: str(v) for k, v in r.items() if k not in omit} for r in stages]:
+                raise ValueError("Saved stages differ from replay")
     return device, list(rows.values())
 
 

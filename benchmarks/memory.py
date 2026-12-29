@@ -1,15 +1,14 @@
-"""Break down cold Home PSS on the two Android hosts, outside the traced comparison."""
+"""Break down populated Home PSS on the two Android hosts, outside the traced comparison."""
 
 import argparse
 import json
 import re
-import time
 from pathlib import Path
 
-from compare import metadata, prepare, schedule, write_json
-from device import APPS, HOME, animations, shell
+from compare import conditions, metadata, prepare, sample_launch, schedule, write_json
+from device import APPS, HOME, animations
 from frames import one
-from report import key, read, write
+from report import check_conditions, key, read, write
 
 CATEGORIES = ("Java Heap", "Native Heap", "Code", "Stack", "Graphics", "Private Other", "System")
 FIELDS = {name: name.lower().replace(" ", "_") + "_kib" for name in CATEGORIES}
@@ -64,6 +63,8 @@ def validate(directory, dumps=None):
         raise ValueError("Unexpected memory trial order")
     for row in rows:
         check_totals(row)
+        if spec.get("monitor"):
+            check_conditions(row)
         if dumps:
             file = dumps / f"{int(row['round']):02}-{row['app']}.txt"
             if any(int(row[k]) != v for k, v in parse_memory(file.read_text()).items()):
@@ -80,16 +81,15 @@ def run(args):
     for task in schedule(args.apps, args.cases, args.rounds, args.seed):
         app = APPS[task["app"]]
         app.stop()
+        state = conditions(spec["period_ns"]) if args.monitor else {}
         try:
-            app.launch()
-            time.sleep(3)
-            dump = shell(f"dumpsys meminfo {app.package}")
+            _, _, dump = sample_launch(app, task["case"])
             app.screen(*HOME)
         finally:
             app.stop()
         name = f"{task['round']:02}-{task['app']}.txt"
         (args.out / name).write_text(dump + "\n")
-        row = {**task, **parse_memory(dump)}
+        row = {**task, **state, **parse_memory(dump)}
         print(name, row["pss_kib"], "KiB", flush=True)
         rows.append(row)
     if metadata(args) != spec:
@@ -107,12 +107,18 @@ if __name__ == "__main__":
     parser.add_argument("--dumps", type=Path, help="Reparse the original dumps with --check")
     parser.add_argument("--rounds", type=int, default=12)
     parser.add_argument("--animations", action="store_true")
+    parser.add_argument(
+        "--monitor", action="store_true", help="Sample thermal and battery state before launch"
+    )
+    parser.add_argument("--warm", action="store_true", help="Recreate Home in a running process")
     args = parser.parse_args()
     if args.check:
         validate(args.check, args.dumps)
         raise SystemExit(0)
     if args.dumps:
         parser.error("--dumps requires --check")
+    if args.warm:
+        args.cases = ["warm"]
     if args.rounds < 2 or args.rounds % 2:
         parser.error("Use a positive even number of rounds for balanced order")
     with animations(args.animations):
